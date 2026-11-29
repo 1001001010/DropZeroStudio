@@ -1,13 +1,18 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\{
+    Migrations\Migration,
+    Schema\Blueprint,
+};
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
+    /**
+     * Создаёт таблицу истории согласий пользователей.
+     */
     public function up(): void
     {
-        Schema::create('user_consents', function (Blueprint $table) {
+        Schema::create('user_consents', function (Blueprint $table): void {
             $table->id();
 
             $table->foreignId('user_id')
@@ -20,21 +25,18 @@ return new class extends Migration {
                 ->restrictOnDelete();
 
             // Заказ, к которому относится акцепт оферты.
-            // Внешний ключ добавим, когда определим структуру orders.
             $table->unsignedBigInteger('order_id')->nullable();
 
-            // Для согласия, полученного до создания аккаунта.
+            // Идентификатор регистрации до создания аккаунта.
             $table->uuid('registration_uuid')->nullable();
 
-            // Например: registration, checkout.
+            // Источник получения согласия: registration, checkout и т. д.
             $table->string('source', 30)->nullable();
 
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();
 
             $table->timestamp('accepted_at');
-
-            // Используется, если пользователь отозвал согласие.
             $table->timestamp('revoked_at')->nullable();
 
             $table->timestamps();
@@ -46,6 +48,9 @@ return new class extends Migration {
         });
     }
 
+    /**
+     * Удаляет таблицу истории согласий.
+     */
     public function down(): void
     {
         Schema::dropIfExists('user_consents');

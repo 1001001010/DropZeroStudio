@@ -42,7 +42,9 @@ class AuthenticatedSessionController extends Controller
             return Inertia::render('auth/login');
         }
 
-        return redirect("/toy/{$toyCode}");
+        return redirect()->route('toy.profile', [
+            'code' => $toyCode,
+        ]);
     }
 
     /**

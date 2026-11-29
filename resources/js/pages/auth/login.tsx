@@ -49,7 +49,7 @@ export default function LoginPage() {
      * Открывает страницу зарегистрированной фигурки.
      */
     function handleComplete() {
-        router.visit(`/ toy / ${toyCode.code} `)
+        router.visit(`/toy/${toyCode.code} `)
     }
 
     /**

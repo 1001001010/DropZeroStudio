@@ -2,6 +2,7 @@
 import { useState } from 'react'
 
 import type { AuthMode, ToyCode } from '@/types'
+import { getCsrfToken } from '@/lib/csrf'
 
 /**
  * Проверяет, что значение является обычным объектом.
@@ -28,15 +29,6 @@ function getErrorMessage(payload: unknown): string | null {
     return typeof payload.message === 'string'
         ? payload.message
         : null
-}
-
-/**
- * Получает CSRF-токен из meta-тега страницы.
- */
-function getCsrfToken(): string {
-    return document.querySelector<HTMLMetaElement>(
-        'meta[name="csrf-token"]',
-    )?.content ?? ''
 }
 
 export function useToyAuth() {
@@ -68,7 +60,7 @@ export function useToyAuth() {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrfToken,
+                    'X-XSRF-TOKEN': csrfToken,
                 },
                 body: JSON.stringify({
                     toy_code: code,

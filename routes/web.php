@@ -1,26 +1,31 @@
 <?php
 
-use App\Http\Controllers\Admins\AdminController;
-use App\Http\Controllers\DropController;
-use App\Http\Controllers\LegalController;
-use App\Http\Controllers\Admin\Cdek\{CdekLocationController, CdekCalculatorController};
+use App\Http\Controllers\Admin\{
+    AdminController,
+    Cdek\CdekCalculatorController,
+    Cdek\CdekLocationController,
+    Cdek\CdekOfficeImageController,
+    CdekShipmentController,
+    OrderController,
+    OrderPaymentController,
+};
+use App\Http\Controllers\{
+    DropController,
+    LegalController,
+    SkinController,
+    ToyController,
+};
 use App\Http\Controllers\Settings\ProfileController;
-use App\Http\Controllers\Admin\Cdek\CdekOfficeImageController;
-use App\Http\Controllers\SkinController;
-use App\Http\Controllers\Admin\{OrderController, OrderPaymentController};
-use App\Http\Controllers\Admin\CdekShipmentController;
-use App\Http\Controllers\ToyController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Публичные маршруты
+| Public routes
 |--------------------------------------------------------------------------
 */
 
 // Главная страница.
-Route::get('/', [ToyController::class, 'welcome'])
-    ->name('home');
+Route::get('/', [ToyController::class, 'welcome'])->name('home');
 
 // Юридические документы.
 Route::controller(LegalController::class)
@@ -28,27 +33,27 @@ Route::controller(LegalController::class)
     ->name('legal.')
     ->group(function (): void {
         Route::get('/privacy', 'privacy')->name('privacy');
-
-        Route::get('/personal-data-consent', 'personalDataConsent')
-            ->name('personal-data-consent');
-
+        Route::get('/personal-data-consent', 'personalDataConsent')->name('personal-data-consent');
         Route::get('/terms', 'terms')->name('terms');
-
         Route::get('/offer', 'offer')->name('offer');
     });
 
-// Личный профиль владельца фигурки.
+// Профиль владельца фигурки.
 Route::get('/toy/{code}', [ProfileController::class, 'profile'])
     ->middleware('auth')
     ->name('toy.profile');
 
+// Изображения пунктов выдачи CDEK.
+Route::get('/cdek/office-images/{uuid}', [CdekOfficeImageController::class, 'show'])
+    ->whereUuid('uuid')
+    ->name('cdek.office-image');
+
 /*
 |--------------------------------------------------------------------------
-| Административные маршруты
+| Admin routes
 |--------------------------------------------------------------------------
 |
-| Все маршруты этой группы доступны только авторизованным администраторам.
-| Middleware admin должен самостоятельно проверять поле is_admin.
+| Все маршруты доступны только авторизованным администраторам.
 |
 */
 
@@ -57,185 +62,104 @@ Route::middleware(['auth', 'admin'])
     ->name('admin.')
     ->group(function (): void {
 
-        // Главная страница административной панели.
-        Route::get('/', [AdminController::class, 'index'])
-            ->name('index');
+        // Главная административной панели.
+        Route::get('/', [AdminController::class, 'index'])->name('index');
 
-
-        /*
- |--------------------------------------------------------------------------
- | Управление заказами
- |--------------------------------------------------------------------------
- */
-
-        Route::post(
-            '/orders/{order}/cdek/sync',
-            [CdekShipmentController::class, 'sync'],
-        )->name('orders.cdek.sync');
-
-        // Управление отправлениями СДЭК.
+        // Управление отправлениями CDEK.
         Route::prefix('cdek/shipments')
             ->name('cdek.shipments.')
             ->controller(CdekShipmentController::class)
-            ->group(function () {
-            // Создание отправления.
+            ->group(function (): void {
             Route::post('/{order}', 'store')->name('store');
-
-            // Синхронизация состояния отправления.
             Route::post('/{order}/sync', 'sync')->name('sync');
-
-            // Отмена отправления.
             Route::delete('/{order}', 'destroy')->name('destroy');
         });
 
+        // Синхронизация отправления CDEK.
+        Route::post('/orders/{order}/cdek/sync', [CdekShipmentController::class, 'sync'])
+            ->name('orders.cdek.sync');
+
+        // Управление заказами.
         Route::controller(OrderController::class)
             ->prefix('orders')
             ->name('orders.')
-            ->group(function () {
-                Route::get('/', 'index')->name('index');
-                Route::post('/', 'store')->name('store');
+            ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{order}', 'show')->name('show');
+            Route::get('/{order}/payment/receipt', 'downloadPaymentReceipt')->name('payments.receipt');
+        });
 
-                Route::get('/{order}', 'show')->name('show');
+        // Управление оплатой заказов.
+        Route::controller(OrderPaymentController::class)
+            ->prefix('orders/{order}/payment')
+            ->name('payments.')
+            ->group(function (): void {
+            Route::post('/', 'storePayment')->name('store');
+            Route::put('/', 'updatePayment')->name('update');
+        });
 
-                // Управление оплатой заказа.
-                Route::post('/{order}/payment', 'storePayment')
-                    ->name('payments.store');
-
-                Route::put('/{order}/payment', 'updatePayment')
-                    ->name('payments.update');
-            });
-
-        Route::get(
-            '/orders/{order}/payment/receipt',
-            [OrderController::class, 'downloadPaymentReceipt'],
-        )->name('orders.payments.receipt');
-
-        Route::post('/{order}/payment', [
-            OrderPaymentController::class,
-            'storePayment',
-        ])->name('payments.store');
-
-        Route::put('/{order}/payment', [
-            OrderPaymentController::class,
-            'updatePayment',
-        ])->name('payments.update');
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Управление юридическими документами
-        |--------------------------------------------------------------------------
-        */
-
+        // Управление юридическими документами.
         Route::controller(LegalController::class)
             ->prefix('legal')
             ->name('legal.')
             ->group(function (): void {
-                Route::get('/', 'index')->name('index');
+            Route::get('/', 'index')->name('index');
+            Route::post('/{document}/versions', 'storeVersion')->name('versions.store');
+            Route::put('/{document}/versions/{version}', 'updateVersion')->name('versions.update');
+            Route::post('/{document}/versions/{version}/publish', 'publishVersion')->name('versions.publish');
+        });
 
-                Route::post('/{document}/versions', 'storeVersion')
-                    ->name('versions.store');
-
-                Route::put('/{document}/versions/{version}', 'updateVersion')
-                    ->name('versions.update');
-
-                Route::post('/{document}/versions/{version}/publish', 'publishVersion')
-                    ->name('versions.publish');
-            });
-
+        // Справочники CDEK.
         Route::prefix('cdek')
             ->name('cdek.')
-            ->group(function () {
-                Route::get('/cities', [
-                    CdekLocationController::class,
-                    'cities',
-                ])->name('cities');
+            ->controller(CdekLocationController::class)
+            ->group(function (): void {
+            Route::get('/cities', 'cities')->name('cities');
+            Route::get('/pickup-points', 'pickupPoints')->name('pickup-points');
+        });
 
-                Route::get('/pickup-points', [
-                    CdekLocationController::class,
-                    'pickupPoints',
-                ])->name('pickup-points');
-            });
-
-        Route::get(
-            '/cdek/office-images/{uuid}',
-            [CdekOfficeImageController::class, 'show']
-        )
-            ->whereUuid('uuid')
-            ->name('cdek.office-image');
-        /*
-        |--------------------------------------------------------------------------
-        | Управление скинами
-        |--------------------------------------------------------------------------
-        */
-
+        // Управление скинами.
         Route::controller(SkinController::class)
             ->prefix('skins')
             ->name('skins.')
             ->group(function (): void {
-                Route::get('/', 'index')->name('index');
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/{skin}', 'update')->name('update');
+            Route::delete('/{skin}', 'destroy')->name('destroy');
+            Route::post('/{skin}/restore', 'restore')->withTrashed()->name('restore');
+        });
 
-                Route::post('/', 'store')->name('store');
-
-                Route::put('/{skin}', 'update')->name('update');
-
-                Route::delete('/{skin}', 'destroy')->name('destroy');
-
-                // Восстановление мягко удалённого скина.
-                Route::post('/{skin}/restore', 'restore')
-                    ->withTrashed()
-                    ->name('restore');
-            });
-
-        /*
-        |--------------------------------------------------------------------------
-        | Управление коллекциями (Drops)
-        |--------------------------------------------------------------------------
-        */
-
+        // Управление коллекциями.
         Route::controller(DropController::class)
             ->prefix('drops')
             ->name('drops.')
             ->group(function (): void {
-                Route::get('/', 'index')->name('index');
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('/{drop}', 'update')->name('update');
+            Route::delete('/{drop}', 'destroy')->name('destroy');
+        });
 
-                Route::post('/', 'store')->name('store');
+        // Расчёт стоимости доставки CDEK.
+        Route::post('/cdek/calculate', [CdekCalculatorController::class, 'calculate'])
+            ->name('cdek.calculate');
 
-                Route::put('/{drop}', 'update')->name('update');
-
-                Route::delete('/{drop}', 'destroy')->name('destroy');
-            });
-
-        // Расчёт стоимости доставки СДЭК.
-        Route::post('/cdek/calculate', [
-            CdekCalculatorController::class,
-            'calculate',
-        ])->name('cdek.calculate');
-
-        /*
-        |--------------------------------------------------------------------------
-        | Управление фигурками (Toys)
-        |--------------------------------------------------------------------------
-        */
-
+        // Управление фигурками.
         Route::controller(ToyController::class)
             ->prefix('toys')
             ->name('toys.')
             ->group(function (): void {
-                Route::get('/', 'index')->name('index');
-
-                Route::delete('/{toy}', 'destroy')->name('destroy');
-
-                // Восстановление мягко удалённой фигурки.
-                Route::post('/{toy}/restore', 'restore')
-                    ->withTrashed()
-                    ->name('restore');
-            });
+            Route::get('/', 'index')->name('index');
+            Route::delete('/{toy}', 'destroy')->name('destroy');
+            Route::post('/{toy}/restore', 'restore')->withTrashed()->name('restore');
+        });
     });
 
 /*
 |--------------------------------------------------------------------------
-| Дополнительные маршруты
+| Additional routes
 |--------------------------------------------------------------------------
 */
 

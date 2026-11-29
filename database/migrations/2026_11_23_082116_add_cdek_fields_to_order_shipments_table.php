@@ -1,16 +1,18 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\{
+    Migrations\Migration,
+    Schema\Blueprint,
+};
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Добавляет поля, необходимые для оформления отправлений СДЭК.
+     * Добавляет поля для оформления отправлений CDEK.
      */
     public function up(): void
     {
-        Schema::table('order_shipments', function (Blueprint $table) {
+        Schema::table('order_shipments', function (Blueprint $table): void {
             // Города отправления и получения.
             $table->unsignedInteger('from_city_code')->nullable();
             $table->unsignedInteger('to_city_code')->nullable();
@@ -21,7 +23,7 @@ return new class extends Migration {
             // Способ доставки: до двери или до пункта выдачи.
             $table->string('delivery_mode', 32)->nullable();
 
-            // Выбранный тариф СДЭК.
+            // Выбранный тариф CDEK.
             $table->unsignedInteger('tariff_code')->nullable();
             $table->string('tariff_name', 255)->nullable();
 
@@ -41,7 +43,7 @@ return new class extends Migration {
             $table->char('currency', 3)->default('RUB');
 
             // Путь к сохранённой накладной.
-            $table->string('label_path')->nullable();
+            $table->string('label_path', 1024)->nullable();
         });
     }
 
@@ -50,7 +52,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::table('order_shipments', function (Blueprint $table) {
+        Schema::table('order_shipments', function (Blueprint $table): void {
             $table->dropColumn([
                 'from_city_code',
                 'to_city_code',

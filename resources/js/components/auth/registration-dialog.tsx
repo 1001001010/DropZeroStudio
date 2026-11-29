@@ -19,22 +19,12 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
+import { getCsrfToken } from '@/lib/csrf'
 
 import { EmailCodeInput } from '@/components/auth/email-code-input'
 import { useEmailCode } from '@/hooks/auth/use-email-code'
 
 import type { RegistrationDialogProps } from '@/types'
-
-/**
- * Возвращает CSRF-токен Laravel из meta-тега страницы.
- */
-function getCsrfToken(): string {
-    return (
-        document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content') ?? ''
-    )
-}
 
 /**
  * Маскирует email, чтобы не показывать адрес полностью
@@ -131,7 +121,7 @@ export function RegistrationDialog({
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': getCsrfToken(),
+                    'X-XSRF-TOKEN': getCsrfToken(),
                 },
                 body: JSON.stringify({
                     toy_code: toyCode,
@@ -188,7 +178,7 @@ export function RegistrationDialog({
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': getCsrfToken(),
+                    'X-XSRF-TOKEN': getCsrfToken(),
                 },
                 body: JSON.stringify({
                     email,

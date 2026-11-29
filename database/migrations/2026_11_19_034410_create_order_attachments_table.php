@@ -1,125 +1,66 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\{
+    Migrations\Migration,
+    Schema\Blueprint,
+};
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Создание таблицы файлов заказов.
+     * Создаёт таблицу файлов заказов.
      */
     public function up(): void
     {
-        Schema::create('order_attachments', function (Blueprint $table) {
+        Schema::create('order_attachments', function (Blueprint $table): void {
             $table->id();
 
-            /*
-             * Заказ, к которому относится файл.
-             */
+            // Заказ, к которому относится файл.
             $table->foreignId('order_id')
                 ->constrained('orders')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
 
-            /*
-             * Файл может относиться к конкретному платежу.
-             *
-             * Например:
-             * - чек первоначальной оплаты;
-             * - документ о возврате.
-             */
+            // Платёж, к которому может относиться файл.
             $table->foreignId('order_payment_id')
                 ->nullable()
                 ->constrained('order_payments')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
 
-            /*
-             * Пользователь, загрузивший файл.
-             */
+            // Пользователь, загрузивший файл.
             $table->foreignId('uploaded_by')
                 ->nullable()
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-             * Диск Laravel Storage.
-             *
-             * Например:
-             * local
-             * private
-             * s3
-             */
+            // Диск и путь хранения файла.
             $table->string('disk', 64)->default('local');
-
-            /*
-             * Путь к файлу на диске.
-             *
-             * Например:
-             * orders/2026/DZ-2026-000001/receipt.pdf
-             */
             $table->string('path', 1024);
 
-            /*
-             * Оригинальное название файла.
-             */
+            // Информация об оригинальном файле.
             $table->string('original_name', 255);
-
-            /*
-             * MIME-тип файла.
-             *
-             * Например:
-             * application/pdf
-             * image/jpeg
-             * image/png
-             */
             $table->string('mime_type', 127)->nullable();
-
-            /*
-             * Размер файла в байтах.
-             */
             $table->unsignedBigInteger('size')->nullable();
 
-            /*
-             * Тип вложения.
-             *
-             * payment_receipt
-             * shipping_document
-             * product_photo
-             * other
-             */
+            // Категория вложения.
             $table->string('type', 64)->default('other');
 
-            /*
-             * SHA-256 хеш файла.
-             *
-             * Может использоваться для проверки целостности
-             * и обнаружения повторных загрузок.
-             */
+            // SHA-256 для проверки целостности и поиска дубликатов.
             $table->char('checksum', 64)->nullable();
 
-            /*
-             * Дополнительная информация.
-             */
+            // Дополнительные данные.
             $table->json('metadata')->nullable();
 
-            /*
-             * Для файлов достаточно created_at.
-             * Историю загрузки не редактируем.
-             */
+            // История загрузки не редактируется.
             $table->timestamp('created_at')->useCurrent();
 
-            /*
-             * Индексы.
-             */
-            $table->index('order_id');
-            $table->index('order_payment_id');
-            $table->index('uploaded_by');
+            // Индексы для поиска вложений.
             $table->index('type');
             $table->index('checksum');
         });
     }
 
     /**
-     * Удаление таблицы файлов.
+     * Удаляет таблицу файлов заказов.
      */
     public function down(): void
     {

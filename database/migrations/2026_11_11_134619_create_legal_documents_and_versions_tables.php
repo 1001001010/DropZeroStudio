@@ -1,13 +1,18 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\{
+    Migrations\Migration,
+    Schema\Blueprint,
+};
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
+    /**
+     * Создаёт таблицы юридических документов и их версий.
+     */
     public function up(): void
     {
-        Schema::create('legal_documents', function (Blueprint $table) {
+        Schema::create('legal_documents', function (Blueprint $table): void {
             $table->id();
 
             $table->string('title');
@@ -21,7 +26,7 @@ return new class extends Migration {
             $table->timestamps();
         });
 
-        Schema::create('legal_document_versions', function (Blueprint $table) {
+        Schema::create('legal_document_versions', function (Blueprint $table): void {
             $table->id();
 
             $table->foreignId('document_id')
@@ -30,7 +35,6 @@ return new class extends Migration {
 
             $table->string('version', 20);
             $table->longText('content');
-
             $table->char('content_hash', 64);
 
             $table->foreignId('created_by')
@@ -39,20 +43,19 @@ return new class extends Migration {
                 ->nullOnDelete();
 
             $table->string('status', 20)->default('draft');
-
             $table->timestamp('published_at')->nullable();
 
             $table->timestamps();
 
             $table->unique(
                 ['document_id', 'version'],
-                'legal_document_version_unique'
+                'legal_document_version_unique',
             );
 
             $table->index(['document_id', 'status']);
         });
 
-        Schema::table('legal_documents', function (Blueprint $table) {
+        Schema::table('legal_documents', function (Blueprint $table): void {
             $table->foreign('current_version_id')
                 ->references('id')
                 ->on('legal_document_versions')
@@ -60,9 +63,12 @@ return new class extends Migration {
         });
     }
 
+    /**
+     * Удаляет таблицы юридических документов и их версий.
+     */
     public function down(): void
     {
-        Schema::table('legal_documents', function (Blueprint $table) {
+        Schema::table('legal_documents', function (Blueprint $table): void {
             $table->dropForeign(['current_version_id']);
         });
 

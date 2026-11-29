@@ -13,22 +13,13 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog'
+import { getCsrfToken } from '@/lib/csrf'
 
 import { EmailCodeInput } from '@/components/auth/email-code-input'
 import { useEmailCode } from '@/hooks/auth/use-email-code'
 
 import type { ToyLoginDialogProps } from '@/types'
 
-/**
- * Получает CSRF-токен Laravel из meta-тега страницы.
- */
-function getCsrfToken(): string {
-    return (
-        document
-            .querySelector('meta[name="csrf-token"]')
-            ?.getAttribute('content') ?? ''
-    )
-}
 
 /**
  * Безопасно извлекает сообщение об ошибке из ответа API.
@@ -101,7 +92,7 @@ export function ToyLoginDialog({
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': getCsrfToken(),
+                    'X-XSRF-TOKEN': getCsrfToken(),
                 },
                 body: JSON.stringify({
                     toy_code: toyCode,
@@ -152,7 +143,7 @@ export function ToyLoginDialog({
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': getCsrfToken(),
+                    'X-XSRF-TOKEN': getCsrfToken(),
                 },
                 body: JSON.stringify({
                     toy_code: toyCode,

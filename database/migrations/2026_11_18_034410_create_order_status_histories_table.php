@@ -1,80 +1,49 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\{
+    Migrations\Migration,
+    Schema\Blueprint,
+};
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Создание истории изменения статусов заказов.
+     * Создаёт историю изменения статусов заказов.
      */
     public function up(): void
     {
-        Schema::create('order_status_histories', function (Blueprint $table) {
+        Schema::create('order_status_histories', function (Blueprint $table): void {
             $table->id();
 
-            /*
-             * Заказ, к которому относится событие.
-             *
-             * История удаляется вместе с заказом.
-             */
+            // Заказ, к которому относится событие.
             $table->foreignId('order_id')
                 ->constrained('orders')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
 
-            /*
-             * Предыдущий статус.
-             *
-             * Nullable, поскольку первое событие
-             * не имеет предыдущего статуса.
-             */
+            // Предыдущий и новый статусы.
             $table->string('old_status', 32)->nullable();
-
-            /*
-             * Новый статус.
-             */
             $table->string('new_status', 32);
 
-            /*
-             * Комментарий к изменению.
-             *
-             * Например:
-             * "Заказ передан в CDEK"
-             * "Покупатель запросил отмену"
-             */
+            // Комментарий к изменению.
             $table->text('comment')->nullable();
 
-            /*
-             * Пользователь, изменивший статус.
-             *
-             * Nullable, поскольку статус может меняться
-             * автоматически через API или систему.
-             */
+            // Пользователь, изменивший статус.
             $table->foreignId('changed_by')
                 ->nullable()
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-             * Здесь намеренно нет updated_at.
-             *
-             * События истории не редактируются.
-             * Они создаются один раз и сохраняются.
-             */
+            // История событий не редактируется.
             $table->timestamp('created_at')->useCurrent();
 
-            /*
-             * Индексы.
-             */
-            $table->index('order_id');
+            // Индексы для поиска и получения истории.
             $table->index('new_status');
-            $table->index('created_at');
             $table->index(['order_id', 'created_at']);
         });
     }
 
     /**
-     * Удаление таблицы истории.
+     * Удаляет таблицу истории статусов.
      */
     public function down(): void
     {

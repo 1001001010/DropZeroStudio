@@ -1,101 +1,55 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\{
+    Migrations\Migration,
+    Schema\Blueprint,
+};
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Создание таблицы доставок.
+     * Создаёт таблицу отправлений заказов.
      */
     public function up(): void
     {
-        Schema::create('order_shipments', function (Blueprint $table) {
+        Schema::create('order_shipments', function (Blueprint $table): void {
             $table->id();
 
-            /*
-             * Связь с заказом.
-             *
-             * Один заказ может иметь несколько отправлений.
-             */
+            // Заказ, к которому относится отправление.
             $table->foreignId('order_id')
                 ->constrained('orders')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
 
-            /*
-             * Служба доставки.
-             *
-             * Например:
-             * cdek
-             * russian_post
-             * other
-             */
+            // Служба доставки и её идентификаторы.
             $table->string('provider', 64)->nullable();
-
-            /*
-             * Идентификатор заказа в системе доставки.
-             */
             $table->string('provider_order_id', 255)->nullable();
-
-            /*
-             * Трек-номер.
-             */
             $table->string('tracking_number', 255)->nullable();
 
-            /*
-             * Статус доставки.
-             *
-             * not_shipped
-             * preparing
-             * in_transit
-             * delivered
-             * returned
-             */
+            // Статус доставки.
             $table->string('status', 32)->default('not_shipped');
 
-            /*
-             * Данные получателя.
-             *
-             * Сохраняются непосредственно в отправлении,
-             * чтобы при изменении контактных данных
-             * покупателя история доставки не менялась.
-             */
+            // Данные получателя.
             $table->string('recipient_name', 255)->nullable();
             $table->string('phone', 32)->nullable();
 
-            /*
-             * Адрес доставки.
-             */
+            // Адрес доставки.
             $table->string('country', 100)->nullable();
             $table->string('city', 150)->nullable();
             $table->string('postal_code', 32)->nullable();
             $table->text('address')->nullable();
 
-            /*
-             * Дополнительные данные службы доставки.
-             *
-             * Например:
-             * - ID пункта выдачи;
-             * - параметры тарифа;
-             * - данные API;
-             * - информация о посылке;
-             * - история статусов от CDEK.
-             */
+            // Дополнительные данные службы доставки.
             $table->json('shipping_data')->nullable();
 
-            /*
-             * Даты отправления и получения.
-             */
+            // Даты отправления и получения.
             $table->timestamp('shipped_at')->nullable();
             $table->timestamp('delivered_at')->nullable();
 
             $table->timestamps();
 
-            /*
-             * Индексы.
-             */
-            $table->index('order_id');
+            // Индексы для поиска и синхронизации отправлений.
             $table->index('provider');
+            $table->index('provider_order_id');
             $table->index('tracking_number');
             $table->index('status');
             $table->index('shipped_at');
@@ -104,7 +58,7 @@ return new class extends Migration {
     }
 
     /**
-     * Удаление таблицы доставок.
+     * Удаляет таблицу отправлений.
      */
     public function down(): void
     {

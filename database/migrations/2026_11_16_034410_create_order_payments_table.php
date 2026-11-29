@@ -1,25 +1,25 @@
 <?php
 
-use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\{
+    Migrations\Migration,
+    Schema\Blueprint,
+};
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     /**
-     * Создание таблицы платежей.
-     *
-     * Один заказ — один платёж.
+     * Создаёт таблицу платежей заказов.
      */
     public function up(): void
     {
-        Schema::create('order_payments', function (Blueprint $table) {
+        Schema::create('order_payments', function (Blueprint $table): void {
             $table->id();
 
-            // Связь с заказом. Один заказ может иметь только один платёж.
+            // Один заказ — один платёж.
             $table->foreignId('order_id')
                 ->unique()
                 ->constrained('orders')
-                ->cascadeOnDelete();
+                ->restrictOnDelete();
 
             // Сумма и валюта платежа.
             $table->decimal('amount', 12, 2);
@@ -28,15 +28,9 @@ return new class extends Migration {
             // Статус платежа.
             $table->string('status', 32)->default('pending');
 
-            // Способ оплаты.
-            // Например: bank_transfer, card, cash, crypto.
+            // Способ оплаты и платёжный провайдер.
             $table->string('method', 64)->nullable();
-
-            // Платёжный провайдер.
-            // Например: manual, yookassa, stripe.
             $table->string('provider', 64)->nullable();
-
-            // ID транзакции, если имеется.
             $table->string('transaction_id', 255)->nullable();
 
             // Даты проведения платежа и возврата.
@@ -60,7 +54,7 @@ return new class extends Migration {
 
             $table->timestamps();
 
-            // Индексы.
+            // Индексы для поиска и фильтрации платежей.
             $table->index('status');
             $table->index('method');
             $table->index('provider');
@@ -69,7 +63,7 @@ return new class extends Migration {
     }
 
     /**
-     * Удаление таблицы платежей.
+     * Удаляет таблицу платежей.
      */
     public function down(): void
     {

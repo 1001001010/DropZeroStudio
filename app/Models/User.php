@@ -9,43 +9,27 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    use HasFactory;
-    use Notifiable;
+    use HasFactory, Notifiable;
 
-    /**
-     * Атрибуты, доступные для массового заполнения.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'email',
-        'is_admin',
     ];
 
     /**
-     * Атрибуты, скрытые при сериализации модели.
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
-
-    /**
-     * Преобразование атрибутов модели.
+     * Приведение атрибутов модели к нужным типам.
      */
     protected function casts(): array
     {
         return [
             'is_admin' => 'boolean',
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
         ];
     }
 
     /**
-     * Фигурки, принадлежащие пользователю.
+     * Возвращает фигурки пользователя.
+     *
+     * @return HasMany<Toy, $this>
      */
     public function toys(): HasMany
     {
@@ -61,7 +45,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Заказы, созданные администратором.
+     * Возвращает заказы, созданные пользователем.
      *
      * @return HasMany<Order, $this>
      */
@@ -71,7 +55,7 @@ class User extends Authenticatable
     }
 
     /**
-     * История изменений заказов.
+     * Возвращает историю изменений статусов заказов.
      *
      * @return HasMany<OrderStatusHistory, $this>
      */
@@ -81,7 +65,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Файлы, загруженные пользователем.
+     * Возвращает файлы, загруженные пользователем.
      *
      * @return HasMany<OrderAttachment, $this>
      */
@@ -90,6 +74,11 @@ class User extends Authenticatable
         return $this->hasMany(OrderAttachment::class, 'uploaded_by');
     }
 
+    /**
+     * Возвращает платежи, подтверждённые пользователем.
+     *
+     * @return HasMany<OrderPayment, $this>
+     */
     public function confirmedPayments(): HasMany
     {
         return $this->hasMany(OrderPayment::class, 'confirmed_by');
