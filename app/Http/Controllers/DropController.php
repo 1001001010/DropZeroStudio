@@ -25,12 +25,14 @@ class DropController extends Controller
             ->orderBy('name')
             ->get();
 
+        $today = today();
+
         $activeDrops = Drop::query()
             ->whereNotNull('sale_started_at')
-            ->where('sale_started_at', '<=', now())
-            ->where(function ($query) {
+            ->whereDate('sale_started_at', '<=', $today)
+            ->where(function ($query) use ($today) {
                 $query->whereNull('sale_ended_at')
-                    ->orWhere('sale_ended_at', '>=', now());
+                    ->orWhereDate('sale_ended_at', '>=', $today);
             });
 
         $stats = [
@@ -63,9 +65,6 @@ class DropController extends Controller
         //
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
 
     public function store(
         StoreDropRequest $request,
@@ -73,12 +72,44 @@ class DropController extends Controller
     ) {
         $data = $request->validated();
 
-        // Секреты будут существовать только в памяти во время создания.
+        // Секреты существуют только в памяти во время создания.
         $generatedToys = [];
 
         $drop = DB::transaction(function () use ($data, $generator, &$generatedToys) {
             $drop = Drop::create($data);
 
+            // $today = today();
+
+            // // Определяем статус игрушек по текущему периоду.
+            // if (
+            //     $drop->production_started_at &&
+            //     $drop->production_completed_at &&
+            //     $today->betweenIncluded(
+            //         $drop->production_started_at,
+            //         $drop->production_completed_at,
+            //     )
+            // ) {
+            //     $toyStatus = 'produced';
+            // } elseif (
+            //     $drop->sale_started_at &&
+            //     $drop->sale_ended_at &&
+            //     $today->betweenIncluded(
+            //         $drop->sale_started_at,
+            //         $drop->sale_ended_at,
+            //     )
+            // ) {
+            //     $toyStatus = 'available';
+            // } else {
+            //     throw ValidationException::withMessages([
+            //         'production_started_at' => 'Текущая дата не входит в период изготовления или продаж.',
+            //     ]);
+            // }
+
+            $toyStatus = $drop->status === 'on_sale'
+                ? 'available'
+                : 'produced';
+
+            // Генерируем игрушки.
             for ($number = 1; $number <= $drop->edition_size; $number++) {
                 $code = $generator->generateCode();
                 $secret = $generator->generateSecret();
@@ -87,7 +118,7 @@ class DropController extends Controller
                     'code' => $code,
                     'secret_hash' => Hash::make($secret),
                     'number' => $number,
-                    'status' => 'produced',
+                    'status' => $toyStatus,
                 ]);
 
                 $generatedToys[] = [
@@ -102,17 +133,32 @@ class DropController extends Controller
 
         try {
             // Формируем PDF после успешного сохранения дропа и игрушек.
+            $drop->load('skin');
+
+            $imagePath = $drop->skin?->preview_image
+                ? Storage::disk('public')->path($drop->skin->preview_image)
+                : null;
+
             $pdf = Pdf::loadView('pdf.toy-cards', [
                 'toys' => $generatedToys,
                 'editionSize' => $drop->edition_size,
-            ])->setPaper('a4');
+                'characterName' => $drop->skin?->name,
+                'imagePath' => $imagePath,
+            ])->setPaper([
+                        0,
+                        0,
+                        255.12,
+                        354.33,
+                    ]);
 
             $path = "private/drop-cards/drop-{$drop->id}.pdf";
 
-            Storage::disk('local')->put($path, $pdf->output());
+            if (!Storage::disk('local')->put($path, $pdf->output())) {
+                throw new \RuntimeException('Не удалось сохранить PDF-карточки.');
+            }
 
         } catch (\Throwable $exception) {
-            // Не оставляем дроп без созданного файла карточек.
+            // Удаляем дроп и игрушки, если PDF создать не удалось.
             DB::transaction(function () use ($drop) {
                 $drop->toys()->forceDelete();
                 $drop->forceDelete();
@@ -123,7 +169,10 @@ class DropController extends Controller
 
         return redirect()
             ->back()
-            ->with('success', "Дроп создан. Игрушек: {$drop->edition_size}. Карточки сохранены.");
+            ->with(
+                'success',
+                "Дроп создан. Игрушек: {$drop->edition_size}. Карточки сохранены."
+            );
     }
 
 
