@@ -1,11 +1,11 @@
 
 import { Reveal } from '@/components/reveal'
 
-// Данные демонстрационного сертификата.
-// Перед подключением реальных выпусков значения следует получать с сервера.
+// Демонстрационные данные.
+// Перед публикацией замените их реальными значениями выпуска.
 const edition = {
-    number: '001',
-    total: '500',
+    number: '1',
+    total: '20',
 } as const
 
 export function Limited() {
@@ -17,7 +17,7 @@ export function Limited() {
         >
             <div className="mx-auto max-w-7xl px-6">
                 <Reveal>
-                    {/* Сертификат с визуальным оформлением коллекционной серии */}
+                    {/* Сертификат с визуальным оформлением выпуска */}
                     <div className="relative isolate overflow-hidden rounded-3xl bg-paper px-8 py-14 text-paper-foreground sm:px-14 sm:py-20">
                         <div className="relative z-10 flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
                             <div className="max-w-xl">
@@ -36,12 +36,11 @@ export function Limited() {
                                     id="limited-title"
                                     className="mt-6 text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl"
                                 >
-                                    Каждая фигурка получает уникальный номер и сертификат
-                                    подлинности.
+                                    Каждый выпуск имеет свой тираж, а каждый экземпляр — индивидуальный номер.
                                 </h2>
                             </div>
 
-                            {/* Серийный номер — ключевая деталь сертификата */}
+                            {/* Серийный номер */}
                             <div className="shrink-0 border-t border-paper-foreground/20 pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
                                 <p className="font-mono text-xs uppercase tracking-widest text-paper-foreground/60">
                                     Серийный номер

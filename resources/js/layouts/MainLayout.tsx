@@ -3,6 +3,8 @@ import { useEffect, type ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 
 import { Toaster } from '@/components/ui/sonner'
+import { toast } from "@/components/ui/toast"
+
 import type { MainLayoutPageProps } from '@/types'
 
 interface MainLayoutProps {
@@ -24,11 +26,17 @@ export default function MainLayout({ children }: MainLayoutProps) {
      */
     useEffect(() => {
         if (flash?.success) {
-            // Уведомление об успешном выполнении действия.
+            toast.add({
+                title: "Успешно",
+                description: `${flash?.success}`,
+            })
         }
 
         if (flash?.error) {
-            // Уведомление об ошибке.
+            toast.add({
+                title: "Ошибка",
+                description: `${flash?.error}`,
+            })
         }
     }, [flash?.success, flash?.error])
 

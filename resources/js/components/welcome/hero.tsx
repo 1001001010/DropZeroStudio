@@ -17,12 +17,12 @@ const heroDetails = [
         value: 'Плюш',
     },
     {
-        label: 'Коллекция',
-        value: 'Лимитированная',
+        label: 'Тираж',
+        value: 'Ограниченный',
     },
     {
-        label: 'Паспорт подлинности',
-        value: 'В наличии',
+        label: 'Паспорт',
+        value: 'В комплекте',
     },
 ] as const
 
@@ -94,18 +94,25 @@ function HeroContent() {
                 />
 
                 <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-                    Лимитированная коллекционная серия
+                    Авторская серия
                 </span>
             </div>
 
-            <h1 className="mt-6 text-balance text-6xl font-bold leading-[0.92] tracking-tight sm:text-7xl xl:text-8xl">
-                DROP
-                <span className="text-primary">ZERO</span>
+            <h1
+                id="hero-title"
+                className="mt-6 text-balance text-5xl font-bold leading-[0.92] tracking-tight sm:text-7xl xl:text-8xl"
+            >
+                Коллекционные
+                <span className="block text-primary">фигурки</span>
+                <span className="mt-3 block text-2xl tracking-tight sm:text-3xl">
+                    DROPZERO STUDIO
+                </span>
             </h1>
 
             <p className="mt-6 max-w-md text-pretty text-lg leading-relaxed text-muted-foreground">
-                Коллекционные фигурки, созданные для тех, кто ценит
-                уникальность, детали и редкость.
+                DropZeroStudio — бренд авторских персонажей, вдохновлённых
+                мифологией, религиозными сюжетами и мистическими образами.
+                Каждый герой получает собственный облик, характер и историю.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">

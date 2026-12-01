@@ -19,15 +19,14 @@ export function FinalCta() {
             <div className="relative z-10 mx-auto max-w-3xl px-6 text-center">
                 <Reveal>
                     <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
-                        Присоединяйся к сообществу коллекционеров
+                        Твоя история начинается здесь
                     </p>
 
                     <h2
                         id="final-cta-title"
                         className="mt-6 text-balance text-5xl font-bold leading-[0.95] tracking-tight sm:text-6xl"
                     >
-                        Присоединяйся к коллекционерам со всего мира и получи
-                        свою фигурку.
+                        Найди персонажа, который станет частью твоего мира.
                     </h2>
 
                     <div className="mt-10 flex justify-center">
@@ -35,7 +34,7 @@ export function FinalCta() {
                             href="/shop"
                             className="group inline-flex items-center gap-2 rounded-full bg-primary px-8 py-4 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none"
                         >
-                            Купить фигурку
+                            Выбрать фигурку
 
                             <ArrowUpRight
                                 aria-hidden="true"
@@ -76,8 +75,8 @@ export function Footer() {
                         </Link>
 
                         <p className="mt-6 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                            Мир коллекционных фигурок, созданных с вниманием к
-                            каждой детали. Каждый персонаж — отдельная история.
+                            DropZeroStudio — авторские персонажи на пересечении
+                            мифологии, религиозных сюжетов и мистической эстетики.
                         </p>
 
                         <div className="mt-8 flex items-center gap-2">
@@ -169,7 +168,7 @@ export function Footer() {
                     </p>
 
                     <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                        Создано для коллекционеров
+                        Создано для ценителей необычных образов
                     </p>
                 </div>
             </div>

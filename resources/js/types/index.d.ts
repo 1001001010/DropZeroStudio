@@ -1061,3 +1061,18 @@ export interface CollectorHistoryEvent {
     icon: 'fingerprint' | 'package'
     toyCode: string
 }
+
+export type ToyInfoPanelProps = {
+    code: string
+    name: string
+    description: string | null
+    series: string
+    edition: string
+    purchaseDate: string
+    authenticity: string
+    price: string | number | null
+    primaryColor: string | null
+    secondaryColor: string | null
+    accentColor: string | null
+}
+

@@ -8,25 +8,25 @@ import type { PhilosophyFeature } from '@/types'
 const features: PhilosophyFeature[] = [
     {
         icon: Star,
-        title: 'Уникальный номер',
+        title: 'Переосмысление образов',
         description:
-            'Каждая фигурка получает собственный номер и становится частью ограниченной серии.',
+            'Мифология, религиозные сюжеты и мистическая символика становятся основой для новых визуальных интерпретаций.',
     },
     {
         icon: Award,
-        title: 'Сертификат',
+        title: 'Характер каждого героя',
         description:
-            'В комплект входит официальный сертификат подлинности вашей коллекционной фигурки.',
+            'Внешность, цветовая палитра и детали исполнения отражают индивидуальность персонажа.',
     },
     {
         icon: Package,
-        title: 'Премиальная упаковка',
+        title: 'Продуманный дизайн',
         description:
-            'Фигурка поставляется в специально разработанной коллекционной упаковке.',
+            'Мы уделяем внимание пропорциям, фактурам и элементам оформления, чтобы сохранить задуманный образ в готовом изделии.',
     },
 ]
 
-const labels = ['Ручная работа', 'Для коллекционеров'] as const
+const labels = ['Собственная интерпретация', 'Внимание к деталям'] as const
 
 export function Philosophy() {
     return (
@@ -48,11 +48,7 @@ export function Philosophy() {
                                 id="philosophy-title"
                                 className="mt-5 text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl"
                             >
-                                Каждая фигурка DROPZERO{' '}
-                                <span className="text-red-600">
-                                    STUDIO
-                                </span>{' '}
-                                создаётся вручную из премиальных материалов.
+                                Образы мифологии в современной авторской эстетике.
                             </h2>
 
                             <div className="mt-8 flex flex-wrap gap-3">
@@ -68,7 +64,7 @@ export function Philosophy() {
                         </div>
                     </Reveal>
 
-                    {/* Преимущества коллекции */}
+                    {/* Особенности бренда */}
                     <ul className="flex flex-col divide-y divide-border border-y border-border">
                         {features.map((feature, index) => {
                             const Icon = feature.icon

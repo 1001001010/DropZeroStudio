@@ -4,12 +4,12 @@ import type { SpecsProps } from '@/types'
 
 const specifications = [
     { label: 'Материал', value: 'Премиальный плюш' },
-    { label: 'Глаза', value: 'Ручная вышивка' },
+    { label: 'Глаза', value: 'Вышивка' },
     { label: 'Наполнитель', value: 'Гипоаллергенный' },
     { label: 'Детализация', value: 'Вышитые элементы' },
-    { label: 'Комплектация', value: 'Паспорт фигурки с Secret Key' },
-    { label: 'Идентификация', value: 'Уникальный код фигурки' },
-    { label: 'Упаковка', value: 'Премиальная коллекционная' },
+    { label: 'Комплектация', value: 'Паспорт с Secret Key' },
+    { label: 'Идентификация', value: 'Уникальный код для регистрации' },
+    { label: 'Упаковка', value: 'Фирменная' },
 ] as const
 
 export function Specs({ stats }: SpecsProps) {
@@ -30,16 +30,17 @@ export function Specs({ stats }: SpecsProps) {
                             id="specs-title"
                             className="mt-5 text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl"
                         >
-                            Технический паспорт фигурки.
+                            Материалы и комплектация
                         </h2>
 
                         <p className="mt-6 max-w-md text-pretty leading-relaxed text-muted-foreground">
-                            Каждая фигурка поставляется в премиальной упаковке,
-                            созданной специально для коллекционеров.
+                            От материалов до индивидуальной идентификации —
+                            всё необходимое для знакомства с персонажем и
+                            подтверждения подлинности экземпляра.
                         </p>
                     </Reveal>
 
-                    {/* Характеристики в формате технического паспорта */}
+                    {/* Характеристики изделия */}
                     <Reveal delay={120}>
                         <dl className="border-t border-border">
                             {specifications.map((spec, index) => (
@@ -67,7 +68,7 @@ export function Specs({ stats }: SpecsProps) {
                     </Reveal>
                 </div>
 
-                {/* Статистика коллекции */}
+                {/* Статистика */}
                 <Reveal delay={80}>
                     <dl className="mt-16 flex flex-col divide-y divide-border rounded-2xl border border-border sm:flex-row sm:divide-x sm:divide-y-0">
                         {stats.map((stat) => (

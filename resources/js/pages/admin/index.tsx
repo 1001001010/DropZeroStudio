@@ -10,7 +10,6 @@ import {
     Clock3,
     Package,
     ShoppingBag,
-    Sparkles,
     Users,
 } from 'lucide-react'
 import {
@@ -1393,12 +1392,6 @@ export default function AdminDashboard() {
                             </CardContent>
                         </Card>
                     </section>
-
-                    <footer className="border-t border-white/[0.08] pt-5">
-                        <p className="text-xs text-neutral-600">
-                            DropZeroStudio · Панель аналитики
-                        </p>
-                    </footer>
                 </div>
             </main>
         </MainLayout>

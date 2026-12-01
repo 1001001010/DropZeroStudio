@@ -19,7 +19,6 @@ import {
     type CarouselApi,
 } from '@/components/ui/carousel'
 import { Spinner } from '@/components/ui/spinner'
-// import { CharacterLoreBook } from './character-lore-book'
 
 import { ToyInfoPanel } from '../toy-info-panel'
 
@@ -73,12 +72,10 @@ export function CharacterCarousel({
     const hasMultipleToys = toys.length > 1
     const character = toys[activeIndex]
 
-    // Получаем API карусели.
     const handleApi = useCallback((carouselApi: CarouselApi) => {
         setApi(carouselApi)
     }, [])
 
-    // Синхронизируем активную фигурку с текущим слайдом.
     useEffect(() => {
         if (!api) return
 
@@ -97,7 +94,6 @@ export function CharacterCarousel({
         }
     }, [api])
 
-    // Устанавливаем начальную фигурку.
     useEffect(() => {
         if (!api) return
 
@@ -115,15 +111,12 @@ export function CharacterCarousel({
     const purchaseDate = character.claimed_at
         ? new Date(character.claimed_at).toLocaleDateString('ru-RU', {
             day: '2-digit',
-            month: 'short',
+            month: 'long',
             year: 'numeric',
         })
-        : 'Не указана'
+        : ''
 
     const edition = `${String(character.number).padStart(3, '0')} / ${character.drop.edition_size}`
-
-    console.count('CharacterCarousel render')
-    console.log('Active toy:', character.code, 'Index:', activeIndex)
 
     return (
         <section
@@ -143,7 +136,7 @@ export function CharacterCarousel({
                     className="h-full w-full"
                     style={{
                         backgroundImage:
-                            'url("data:image/svg+xml,%3Csvg viewBox=%270 0 180 180%27 xmlns=%27http://www.w3.org/2000/svg%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.85%27 numOctaves=%274%27 stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27 opacity=%270.45%27/%3E%3C/svg%3E")',
+                            'url("data:image/svg+xml,%3Csvg viewBox=%270 0 180 180%27 xmlns=%27http://www.w3.org/2000/svg%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.85%27 numOctaves=%274%27 stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect width=%27100%25%25 height=%27100%25%25 filter=%27url(%23n)%27 opacity=%270.45%27/%3E%3C/svg%3E")',
                     }}
                 />
             </div>
@@ -190,7 +183,6 @@ export function CharacterCarousel({
                                     ))}
                                 </CarouselContent>
 
-                                {/* Кнопки навигации снизу */}
                                 {hasMultipleToys && (
                                     <div className="mt-4 flex items-center justify-center gap-3">
                                         <CarouselPrevious className="static size-10 translate-y-0 border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white" />
@@ -200,7 +192,7 @@ export function CharacterCarousel({
                                 )}
                             </Carousel>
 
-                            {/* Плавное затемнение и размытие краёв */}
+                            {/* Затемнение краёв */}
                             <div
                                 className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-linear-to-r from-[#050505] to-transparent backdrop-blur-[2px] md:w-20"
                                 aria-hidden="true"
@@ -213,27 +205,21 @@ export function CharacterCarousel({
                         </div>
                     </div>
 
-
-                    {/* Правая часть — информация */}
+                    {/* Правая часть — паспорт экземпляра */}
                     <article className="relative z-10 mx-auto w-full max-w-127.5 pb-8 md:ml-auto md:mr-0 md:pb-0">
                         <ToyInfoPanel
-                            // key={character.code}
                             code={character.code}
                             name={skin.name}
+                            description={skin.description}
                             series={character.drop.name}
                             edition={edition}
                             purchaseDate={purchaseDate}
-                            material="—"
-                            height="—"
-                            weight="—"
-                            artist="—"
                             authenticity="Подтверждена"
+                            price={character.drop.price}
+                            primaryColor={skin.primary_color}
+                            secondaryColor={skin.secondary_color}
+                            accentColor={skin.accent_color}
                         />
-
-                        {/* <CharacterLoreBook
-                            // key={character.code}
-                            characterName={skin.name}
-                        /> */}
                     </article>
                 </div>
             </div>

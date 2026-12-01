@@ -6,6 +6,7 @@ import MainLayout from '@/layouts/MainLayout'
 import { Footer } from '@/components/welcome/final-cta'
 import { CollectorActivity } from '@/components/profile/collector-activity'
 import { CollectorHistoryEvent } from '@/types'
+import { Head } from '@inertiajs/react'
 
 interface Skin {
     name: string
@@ -40,6 +41,19 @@ interface Props {
 export default function ToyPage({ toys, activeToyCode, history }: Props) {
     return (
         <MainLayout>
+            <Head title="Моя коллекция | DropZeroStudio">
+                <meta
+                    head-key="description"
+                    name="description"
+                    content="Личная коллекция DropZeroStudio. Управляй своими коллекционными фигурками, проверяй подлинность экземпляров и отслеживай историю коллекции."
+                />
+
+                <meta
+                    head-key="robots"
+                    name="robots"
+                    content="noindex, nofollow, noarchive"
+                />
+            </Head>
             <main className="min-h-dvh bg-[#050505] text-white">
                 <ToyNav />
 
