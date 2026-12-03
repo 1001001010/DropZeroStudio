@@ -1,14 +1,13 @@
 
 import { Reveal } from '@/components/reveal'
+import type { LatestDrop } from '@/types'
 
-// Демонстрационные данные.
-// Перед публикацией замените их реальными значениями выпуска.
-const edition = {
-    number: '1',
-    total: '20',
-} as const
 
-export function Limited() {
+interface LimitedProps {
+    drop: LatestDrop | null
+}
+
+export function Limited({ drop }: LimitedProps) {
     return (
         <section
             id="limited"
@@ -36,20 +35,20 @@ export function Limited() {
                                     id="limited-title"
                                     className="mt-6 text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl"
                                 >
-                                    Каждый выпуск имеет свой тираж, а каждый экземпляр — индивидуальный номер.
+                                    Каждый персонаж выпускается ограниченным тиражом и получает собственный серийный номер.
                                 </h2>
                             </div>
 
                             {/* Серийный номер */}
                             <div className="shrink-0 border-t border-paper-foreground/20 pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
                                 <p className="font-mono text-xs uppercase tracking-widest text-paper-foreground/60">
-                                    Серийный номер
+                                    {drop ? drop.name : 'Следующий выпуск'}
                                 </p>
 
                                 <p className="mt-2 font-mono text-6xl font-medium tabular-nums sm:text-7xl">
-                                    {edition.number}
-                                    <span className="text-paper-foreground/40">
-                                        /{edition.total}
+                                    {drop ? drop.edition_size : '—'}
+                                    <span className="ml-3 text-base text-paper-foreground/60">
+                                        экземпляров
                                     </span>
                                 </p>
                             </div>

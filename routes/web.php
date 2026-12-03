@@ -14,8 +14,10 @@ use App\Http\Controllers\{
     LegalController,
     SkinController,
     ToyController,
+    SeoController
 };
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\PublicCollectionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,8 +37,21 @@ Route::controller(LegalController::class)->prefix('legal')->name('legal.')->grou
     Route::get('/offer', 'offer')->name('offer');
 });
 
+// Публичная коллекция персонажей.
+Route::get('/collection', [PublicCollectionController::class, 'index'])
+    ->name('collection.index');
+
+// Отдельная страница персонажа.
+Route::get('/characters/{skin:slug}', [PublicCollectionController::class, 'show'])
+    ->name('characters.show');
+
 // Профиль владельца фигурки.
 Route::get('/toy/{code}', [ProfileController::class, 'profile'])->middleware('auth')->name('toy.profile');
+
+// SEO: robots.txt и sitemap.xml.
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 
 // Изображения пунктов выдачи CDEK.
 Route::get('/cdek/office-images/{uuid}', [CdekOfficeImageController::class, 'show'])->whereUuid('uuid')->name('cdek.office-image');

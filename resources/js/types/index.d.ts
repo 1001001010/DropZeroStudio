@@ -169,6 +169,15 @@ export interface Stat {
 export interface WelcomePageProps {
     [key: string]: unknown
     stats: Stat[]
+    latestDrop: LatestDrop | null
+    characters: CollectionItem[]
+}
+
+export interface LatestDrop {
+    name: string
+    edition_size: number
+    skin_name: string | null
+    skin_slug: string | null
 }
 
 export interface SpecsProps {
@@ -182,7 +191,9 @@ export interface PhilosophyFeature {
 }
 
 export interface CollectionItem {
+    id: number
     name: string
+    slug: string
     number: string
     description: string
     image: string
@@ -446,6 +457,8 @@ export interface OrderItem {
 
 /** Данные формы создания или редактирования оплаты. */
 export interface StoreOrderPaymentFormData {
+    [key: string]: string | File | null
+
     amount: string
     currency: string
     status: PaymentStatus
@@ -660,6 +673,8 @@ export type OrderItemSelectionMode = 'random' | 'number' | 'code'
 
 /** Позиция заказа в форме создания. */
 export interface StoreOrderItemData {
+    [key: string]: string
+
     drop_id: string
     selection_mode: OrderItemSelectionMode
     quantity: string
@@ -669,6 +684,8 @@ export interface StoreOrderItemData {
 
 /** Данные формы создания заказа. */
 export interface StoreOrderFormData {
+    [key: string]: string | StoreOrderItemData[]
+
     customer_name: string
     telegram_id: string
     telegram_username: string

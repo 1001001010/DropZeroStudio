@@ -130,7 +130,11 @@ function getStatusLabel(status: OrderStatus | null): string {
 /**
  * Возвращает стили статуса.
  */
-function getStatusStyle(status: OrderStatus): string {
+function getStatusStyle(status: OrderStatus | null): string {
+    if (!status) {
+        return 'border-muted bg-muted/50 text-muted-foreground'
+    }
+
     return ORDER_STATUS_STYLES[status]
 }
 

@@ -105,17 +105,23 @@ export function Footer() {
                             className="mt-6 flex flex-col items-start gap-4"
                         >
                             <Link
-                                href="/"
+                                href={route('home')}
                                 className="text-sm transition-colors hover:text-primary focus-visible:text-primary"
                             >
                                 Главная
                             </Link>
 
                             <Link
-                                href="/login"
+                                href={route('login')}
                                 className="text-sm transition-colors hover:text-primary focus-visible:text-primary"
                             >
                                 Личный кабинет
+                            </Link>
+                            <Link
+                                href={route('collection.index')}
+                                className="text-sm transition-colors hover:text-primary focus-visible:text-primary"
+                            >
+                                Каталог
                             </Link>
                         </nav>
                     </div>

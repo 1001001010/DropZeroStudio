@@ -5,10 +5,11 @@ import { Link } from '@inertiajs/react'
 import { cn } from '@/lib/utils'
 
 const navigationLinks = [
-    { href: '#philosophy', label: 'Философия' },
-    { href: '#limited', label: 'Серия' },
-    { href: '#collection', label: 'Коллекция' },
-    { href: '#specs', label: 'Спецификация' },
+    { href: '/#philosophy', label: 'Философия' },
+    { href: '/#limited', label: 'Серия' },
+    { href: '/#collections', label: 'Коллекция' },
+    { href: '/#specs', label: 'Спецификация' },
+    { href: '/collection', label: 'Каталог' },
 ] as const
 
 const SCROLL_THRESHOLD = 24
@@ -65,12 +66,12 @@ export function SiteNav() {
                 <ul className="hidden items-center gap-8 md:flex">
                     {navigationLinks.map(({ href, label }) => (
                         <li key={href}>
-                            <a
+                            <Link
                                 href={href}
                                 className="font-mono text-xs uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground"
                             >
                                 {label}
-                            </a>
+                            </Link>
                         </li>
                     ))}
                 </ul>

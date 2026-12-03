@@ -1,36 +1,23 @@
 
+import { Link } from '@inertiajs/react'
+import { ArrowUpRight } from 'lucide-react'
+
 import { Reveal } from '@/components/reveal'
 import type { CollectionItem } from '@/types'
 
-// Демонстрационные элементы коллекции.
-// В дальнейшем данные можно получать из Laravel через Inertia.
-const collection: CollectionItem[] = [
-    {
-        name: 'LYUCIX',
-        number: '001',
-        description:
-            'Авторская интерпретация образа Люцифера, созданная под влиянием тёмной мифологии и мистической символики.',
-        image: '/storage/skins/previews/8SNiTSKgLVdsGmeWfJ5NXXMpB24xOKqHUM5CA23d.jpg',
-    },
-    {
-        name: 'MIKHAEL',
-        number: '002',
-        description:
-            'Образ архангела Михаила, воплощающий мотивы света, защиты и небесной силы.',
-        image: '/storage/skins/previews/wGicx2OHITfD4SjgEmdEDlamyDvDwyzx8Y9ajufD.jpg',
-    },
-]
+interface CollectionProps {
+    characters: CollectionItem[]
+}
 
-export function Collection() {
+export function Collection({ characters }: CollectionProps) {
     return (
         <section
-            id="collection"
+            id="collections"
             aria-labelledby="collection-title"
             className="relative scroll-mt-20 border-t border-border py-28"
         >
             <div className="mx-auto max-w-7xl px-6">
-                {/* Заголовок и описание секции */}
-                <Reveal className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <Reveal className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">
                             / Персонажи
@@ -44,47 +31,64 @@ export function Collection() {
                         </h2>
                     </div>
 
-                    <p className="font-mono text-sm uppercase tracking-widest text-muted-foreground">
-                        Два образа. Две противоположные стороны одного мира.
-                    </p>
+                    <div className="flex flex-col items-start gap-4 sm:items-end">
+                        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground sm:text-right">
+                            Разные истоки. Единое пространство для коллекционирования.
+                        </p>
+
+                        <Link
+                            href="/collection"
+                            className="group inline-flex items-center gap-2 text-sm font-medium transition-colors hover:text-primary"
+                        >
+                            Вся коллекция
+
+                            <ArrowUpRight
+                                size={16}
+                                className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            />
+                        </Link>
+                    </div>
                 </Reveal>
 
-                {/* Карточки персонажей */}
                 <div className="mt-14 flex flex-wrap justify-center gap-5">
-                    {collection.map((item, index) => (
+                    {characters.map((item, index) => (
                         <Reveal
-                            key={item.name}
+                            key={item.slug}
                             delay={index * 100}
                             className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)]"
                         >
-                            <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors duration-300 hover:border-primary/60">
-                                {/* Изображение персонажа */}
-                                <div className="relative aspect-[4/5] overflow-hidden">
-                                    <img
-                                        src={item.image}
-                                        alt={`${item.name} — авторский персонаж DropZeroStudio`}
-                                        loading="lazy"
-                                        decoding="async"
-                                        draggable={false}
-                                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                                    />
+                            <Link
+                                href={route('characters.show', { skin: item.slug })}
+                                aria-label={`Подробнее о персонаже ${item.name}`}
+                                className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+                            >
+                                <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors duration-300 group-hover:border-primary/60">
+                                    <div className="relative aspect-[4/5] overflow-hidden">
+                                        <img
+                                            src={item.image}
+                                            alt={`${item.name} — авторская коллекционная фигурка DropZeroStudio`}
+                                            loading="lazy"
+                                            decoding="async"
+                                            draggable={false}
+                                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                                        />
 
-                                    <span className="absolute left-4 top-4 rounded-full border border-border bg-background/70 px-3 py-1 font-mono text-xs tracking-widest backdrop-blur">
-                                        №{item.number}
-                                    </span>
-                                </div>
+                                        <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/20 text-white opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:opacity-100">
+                                            <ArrowUpRight size={18} />
+                                        </span>
+                                    </div>
 
-                                {/* Название и описание персонажа */}
-                                <div className="flex flex-1 flex-col p-6">
-                                    <h3 className="text-2xl font-semibold tracking-tight">
-                                        {item.name}
-                                    </h3>
+                                    <div className="flex flex-1 flex-col p-6">
+                                        <h3 className="text-2xl font-semibold tracking-tight transition-colors group-hover:text-primary">
+                                            {item.name}
+                                        </h3>
 
-                                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                                        {item.description}
-                                    </p>
-                                </div>
-                            </article>
+                                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                                            {item.description}
+                                        </p>
+                                    </div>
+                                </article>
+                            </Link>
                         </Reveal>
                     ))}
                 </div>

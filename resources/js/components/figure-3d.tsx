@@ -254,9 +254,11 @@ export function Figure3D({ modelPath }: Figure3DProps) {
                 ) : (
                     <ShadowCreature />
                 )}
+            </Suspense>
 
+            <Suspense fallback={null}>
                 <Environment
-                    files="/hdr/empty_warehouse_01_1k.hdr"
+                    files="/hdr/empty_warehouse_01_512.hdr"
                     background={false}
                     environmentIntensity={0.8}
                 />

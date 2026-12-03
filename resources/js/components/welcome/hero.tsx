@@ -1,6 +1,7 @@
 
+import { Link } from '@inertiajs/react'
 import { ArrowUpRight } from 'lucide-react'
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState, useRef } from 'react'
 
 const Figure3D = lazy(() =>
     import('@/components/figure-3d').then(({ Figure3D }) => ({
@@ -30,23 +31,47 @@ const heroDetails = [
  * Клиентская загрузка 3D-сцены.
  * Не допускает её рендеринга до монтирования React-компонента.
  */
+
 function HeroScene() {
-    const [isMounted, setIsMounted] = useState(false)
+    const containerRef = useRef<HTMLDivElement>(null)
+    const [shouldLoad, setShouldLoad] = useState(false)
 
     useEffect(() => {
-        setIsMounted(true)
+        const element = containerRef.current
+
+        if (!element) return
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setShouldLoad(true)
+                    observer.disconnect()
+                }
+            },
+            {
+                rootMargin: '200px',
+                threshold: 0,
+            },
+        )
+
+        observer.observe(element)
+
+        return () => observer.disconnect()
     }, [])
 
-    if (!isMounted) {
-        return <HeroSceneFallback />
-    }
-
     return (
-        <Suspense fallback={<HeroSceneFallback />}>
-            <Figure3D modelPath={HERO_MODEL_PATH} />
-        </Suspense>
+        <div ref={containerRef} className="h-full w-full">
+            {shouldLoad ? (
+                <Suspense fallback={<HeroSceneFallback />}>
+                    <Figure3D modelPath={HERO_MODEL_PATH} />
+                </Suspense>
+            ) : (
+                <HeroSceneFallback />
+            )}
+        </div>
     )
 }
+
 
 /**
  * Заглушка сохраняет визуальную композицию,
@@ -102,22 +127,23 @@ function HeroContent() {
                 id="hero-title"
                 className="mt-6 text-balance text-5xl font-bold leading-[0.92] tracking-tight sm:text-7xl xl:text-8xl"
             >
-                Коллекционные
-                <span className="block text-primary">фигурки</span>
+                Авторские
+                <span className="block text-primary">персонажи</span>
                 <span className="mt-3 block text-2xl tracking-tight sm:text-3xl">
                     DROPZERO STUDIO
                 </span>
             </h1>
 
             <p className="mt-6 max-w-md text-pretty text-lg leading-relaxed text-muted-foreground">
-                DropZeroStudio — бренд авторских персонажей, вдохновлённых
-                мифологией, религиозными сюжетами и мистическими образами.
-                Каждый герой получает собственный облик, характер и историю.
+                DropZeroStudio — коллекция авторских персонажей, вдохновлённых
+                мифологией, религией и мистическими представлениями человечества.
+                Каждый образ получает собственную интерпретацию, характер и
+                визуальное воплощение.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
-                <a
-                    href="#collection"
+                <Link
+                    href={route('collection.index')}
                     className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                     Смотреть коллекцию
@@ -126,7 +152,7 @@ function HeroContent() {
                         aria-hidden="true"
                         className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                     />
-                </a>
+                </Link>
 
                 <a
                     href="#philosophy"

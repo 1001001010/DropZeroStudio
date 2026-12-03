@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\{Toy, Skin, Drop};
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Storage;
 
 class ToyController extends Controller
 {
@@ -17,7 +18,7 @@ class ToyController extends Controller
                 'label' => 'Коллекционеров',
             ],
             [
-                'value' => Skin::count(),
+                'value' => Skin::where('is_active', true)->count(),
                 'label' => 'Дизайнов',
             ],
             [
@@ -25,8 +26,44 @@ class ToyController extends Controller
                 'label' => 'Уникальные персонажи',
             ],
         ];
+
+        // Последний созданный дроп.
+        $latestDrop = Drop::query()
+            ->with('skin:id,name,slug')
+            ->latest('created_at')
+            ->first();
+
+        // Три последние активные модели.
+        $characters = Skin::query()
+            ->where('is_active', true)
+            ->latest('created_at')
+            ->limit(3)
+            ->get([
+                'name',
+                'slug',
+                'description',
+                'preview_image',
+            ])
+            ->map(fn(Skin $skin) => [
+                'id' => $skin->id,
+                'name' => $skin->name,
+                'slug' => $skin->slug,
+                'description' => $skin->description,
+                'image' => $skin->preview_image
+                    ? Storage::disk('public')->url($skin->preview_image)
+                    : null,
+            ])
+            ->values();
+
         return Inertia::render('welcome', [
             'stats' => $stats,
+            'latestDrop' => $latestDrop ? [
+                'name' => $latestDrop->name,
+                'edition_size' => $latestDrop->edition_size,
+                'skin_name' => $latestDrop->skin?->name,
+                'skin_slug' => $latestDrop->skin?->slug,
+            ] : null,
+            'characters' => $characters,
         ]);
     }
 

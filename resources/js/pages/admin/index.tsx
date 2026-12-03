@@ -11,6 +11,7 @@ import {
     Package,
     ShoppingBag,
     Users,
+    type LucideIcon,
 } from 'lucide-react'
 import {
     Area,
@@ -201,7 +202,7 @@ function EmptyState({
     title,
     description,
 }: {
-    icon: React.ElementType
+    icon: LucideIcon
     title: string
     description: string
 }) {
