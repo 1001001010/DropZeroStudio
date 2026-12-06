@@ -22,7 +22,6 @@ export function SiteNav() {
             setIsScrolled(window.scrollY > SCROLL_THRESHOLD)
         }
 
-        // Синхронизируем состояние при монтировании.
         handleScroll()
 
         window.addEventListener('scroll', handleScroll, {
@@ -45,19 +44,19 @@ export function SiteNav() {
         >
             <nav
                 aria-label="Основная навигация"
-                className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6"
+                className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6"
             >
                 <Link
                     href="/"
                     aria-label="DropZeroStudio — главная страница"
-                    className="flex items-center gap-2"
+                    className="flex shrink-0 items-center gap-2"
                 >
                     <span
                         aria-hidden="true"
                         className="h-2 w-2 rounded-full bg-primary"
                     />
 
-                    <span className="text-sm font-medium tracking-[0.28em]">
+                    <span className="text-xs font-medium tracking-[0.2em] sm:text-sm sm:tracking-[0.28em]">
                         DROPZERO
                         <span className="text-red-600">STUDIO</span>
                     </span>
@@ -77,10 +76,13 @@ export function SiteNav() {
                 </ul>
 
                 <Link
-                    href="/login"
-                    className="rounded-full border border-border px-5 py-2 text-xs font-medium uppercase tracking-widest transition-colors hover:border-primary hover:text-primary"
+                    href={route('login')}
+                    className="shrink-0 whitespace-nowrap rounded-full border border-border px-3 py-2 text-[10px] font-medium uppercase tracking-wider transition-colors hover:border-primary hover:text-primary sm:px-5 sm:text-xs sm:tracking-widest"
                 >
-                    Личный кабинет
+                    <span className="sm:hidden">Кабинет</span>
+                    <span className="hidden sm:inline">
+                        Личный кабинет
+                    </span>
                 </Link>
             </nav>
         </header>

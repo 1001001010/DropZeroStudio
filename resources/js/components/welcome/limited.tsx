@@ -57,7 +57,7 @@ export function Limited({ drop }: LimitedProps) {
                         {/* Декоративная монограмма бренда */}
                         <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute -right-10 -top-16 select-none text-[12rem] font-bold leading-none tracking-tighter text-paper-foreground/[0.04]"
+                            className="pointer-events-none absolute -right-10 -top-16 hidden select-none text-[12rem] font-bold leading-none tracking-tighter text-paper-foreground/[0.04] sm:block"
                         >
                             DZ
                         </span>

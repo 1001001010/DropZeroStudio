@@ -1,7 +1,7 @@
 
 import { Link } from '@inertiajs/react'
 import { ArrowUpRight } from 'lucide-react'
-import { Suspense, lazy, useEffect, useState, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 
 const Figure3D = lazy(() =>
     import('@/components/figure-3d').then(({ Figure3D }) => ({
@@ -31,7 +31,6 @@ const heroDetails = [
  * Клиентская загрузка 3D-сцены.
  * Не допускает её рендеринга до монтирования React-компонента.
  */
-
 function HeroScene() {
     const containerRef = useRef<HTMLDivElement>(null)
     const [shouldLoad, setShouldLoad] = useState(false)
@@ -72,7 +71,6 @@ function HeroScene() {
     )
 }
 
-
 /**
  * Заглушка сохраняет визуальную композицию,
  * пока загружается 3D-модель.
@@ -88,19 +86,17 @@ function HeroSceneFallback() {
     )
 }
 
+
 function HeroDetails() {
     return (
-        <dl className="mt-14 grid max-w-md grid-cols-2 gap-6 border-t border-border pt-6 sm:grid-cols-3">
-            {heroDetails.map(({ label, value }, index) => (
-                <div
-                    key={label}
-                    className={index > 0 ? 'border-l border-border pl-6' : ''}
-                >
-                    <dt className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+        <dl className="mt-10 grid grid-cols-2 gap-x-5 gap-y-5 border-t border-border pt-5 sm:mt-12 sm:grid-cols-3 sm:gap-6">
+            {heroDetails.map(({ label, value }) => (
+                <div key={label} className="min-w-0">
+                    <dt className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground sm:text-[11px]">
                         {label}
                     </dt>
 
-                    <dd className="mt-1 font-mono text-sm leading-relaxed sm:text-base">
+                    <dd className="mt-1 text-sm font-medium leading-snug sm:text-base">
                         {value}
                     </dd>
                 </div>
@@ -108,6 +104,7 @@ function HeroDetails() {
         </dl>
     )
 }
+
 
 function HeroContent() {
     return (
@@ -141,10 +138,10 @@ function HeroContent() {
                 визуальное воплощение.
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-col items-stretch gap-5 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
                 <Link
                     href={route('collection.index')}
-                    className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                     Смотреть коллекцию
 
@@ -156,7 +153,7 @@ function HeroContent() {
 
                 <a
                     href="#philosophy"
-                    className="font-mono text-xs uppercase tracking-widest text-muted-foreground underline-offset-8 transition-colors hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:underline focus-visible:outline-none"
+                    className="inline-flex min-h-10 items-center justify-center font-mono text-xs uppercase tracking-widest text-muted-foreground underline-offset-8 transition-colors hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:underline focus-visible:outline-none"
                 >
                     Философия бренда
                 </a>
@@ -172,7 +169,7 @@ export function Hero() {
         <section
             id="home"
             aria-labelledby="hero-title"
-            className="relative flex min-h-screen scroll-mt-20 items-center overflow-hidden pt-16"
+            className="relative min-h-screen scroll-mt-20 overflow-hidden pt-20 pb-20 lg:flex lg:items-center lg:py-16"
         >
             {/* Основное декоративное освещение. */}
             <div
@@ -188,18 +185,19 @@ export function Hero() {
                 DROPZERO
             </span>
 
-            <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8 px-6 lg:grid-cols-[1.05fr_1fr]">
+            <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-8">
                 <HeroContent />
 
-                <div className="order-1 h-[46vh] min-h-85 w-full lg:order-2 lg:h-[76vh]">
-                    <HeroScene />
-                </div>
-            </div>
+                {/* 3D-фигурка и подсказка о вращении. */}
+                <div className="order-1 flex w-full flex-col lg:order-2">
+                    <div className="h-[46vh] min-h-85 w-full lg:h-[76vh]">
+                        <HeroScene />
+                    </div>
 
-            <div className="absolute inset-x-0 bottom-6 z-10 mx-auto flex max-w-7xl justify-end px-6">
-                <span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-                    Вращайте фигурку жестом или мышью
-                </span>
+                    <span className="mt-2 text-center font-mono text-[10px] uppercase tracking-widest text-muted-foreground lg:text-right lg:text-[11px]">
+                        Вращайте фигурку жестом или мышью
+                    </span>
+                </div>
             </div>
         </section>
     )
