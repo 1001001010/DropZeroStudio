@@ -1,27 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use App\Enums\OrderStatus;
+use App\Enums\{OrderStatus, PaymentStatus};
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, HasOne};
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Модель заказа.
+ *
+ * @property int $id
+ * @property string $number
+ * @property OrderStatus $status
+ * @property string $currency
+ * @property string $subtotal
+ * @property string $delivery_price
+ * @property string $discount
+ * @property string $total
+ */
 class Order extends Model
 {
     use SoftDeletes;
 
     /**
-     * Поля, доступные для массового заполнения.
+     * Атрибуты, доступные для массового заполнения.
      *
-     * Номер заказа, статусы и финансовые значения
-     * будем устанавливать через сервисы, а не напрямую
-     * из пользовательского запроса.
+     * Номер заказа, статус и финансовые значения устанавливаются
+     * через сервисы, а не напрямую из пользовательского запроса.
      *
-     * @var list<string>
+     * @var array<int, string>
      */
     protected $fillable = [
         'customer_name',
@@ -39,7 +49,7 @@ class Order extends Model
     ];
 
     /**
-     * Преобразование типов атрибутов.
+     * Приводит атрибуты модели к необходимым типам.
      *
      * Денежные значения остаются decimal-строками,
      * чтобы избежать ошибок точности float.
@@ -65,9 +75,7 @@ class Order extends Model
     }
 
     /**
-     * Товары, входящие в заказ.
-     *
-     * @return HasMany<OrderItem, $this>
+     * Возвращает товары, входящие в заказ.
      */
     public function items(): HasMany
     {
@@ -75,9 +83,7 @@ class Order extends Model
     }
 
     /**
-     * Платёж заказа.
-     *
-     * @return HasOne<OrderPayment, $this>
+     * Возвращает платёж заказа.
      */
     public function payment(): HasOne
     {
@@ -85,18 +91,16 @@ class Order extends Model
     }
 
     /**
-     * Отправления заказа.
-     *
-     * @return HasOne<OrderShipment, $this>
+     * Возвращает отправление заказа.
      */
     public function shipment(): HasOne
     {
         return $this->hasOne(OrderShipment::class);
     }
+
     /**
-     * История изменения статусов.
-     *
-     * @return HasMany<OrderStatusHistory, $this>
+     * Возвращает историю изменения статусов заказа,
+     * отсортированную от новых записей к старым.
      */
     public function history(): HasMany
     {
@@ -105,9 +109,7 @@ class Order extends Model
     }
 
     /**
-     * Администратор, создавший заказ.
-     *
-     * @return BelongsTo<User, $this>
+     * Возвращает администратора, создавшего заказ.
      */
     public function creator(): BelongsTo
     {
@@ -115,10 +117,10 @@ class Order extends Model
     }
 
     /**
-     * Проверить, есть ли у заказа успешный платёж.
+     * Проверяет, есть ли у заказа успешный платёж.
      *
-     * Учитываются оплаченные платежи и платежи
-     * с частичным возвратом.
+     * Учитываются полностью оплаченные платежи
+     * и платежи с частичным возвратом.
      */
     public function hasSuccessfulPayment(): bool
     {

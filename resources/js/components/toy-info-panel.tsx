@@ -45,7 +45,7 @@ export function ToyInfoPanel({
                 </div>
 
                 <div className="flex flex-col gap-3">
-                    <span className="w-fit border border-[var(--toy-accent)]/50 bg-[var(--toy-accent)]/10 px-3 py-1.5 font-mono text-[11px] tracking-wider text-[var(--toy-accent)]">
+                    <span className="w-fit border border-white/50 bg-white/10 px-3 py-1.5 font-mono text-[11px] tracking-wider text-white">
                         {code}
                     </span>
 

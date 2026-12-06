@@ -54,11 +54,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
 
-            'flash' => [
-                'success' => fn() => $request->session()->get('success'),
-                'error' => fn() => $request->session()->get('error'),
-                'mode' => fn() => $request->session()->get('mode'),
-            ],
+            'msg' => fn() => session('msg')
         ];
     }
 }

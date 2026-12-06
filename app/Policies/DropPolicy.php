@@ -1,66 +1,62 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
-use App\Models\Drop;
-use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use App\Models\{Drop, User};
 
+/**
+ * Политика доступа к дропам.
+ *
+ * Определяет права на просмотр списка, создание,
+ * изменение и удаление дропов.
+ */
 class DropPolicy
 {
     /**
-     * Determine whether the user can view any models.
+     * Проверяет право пользователя на просмотр списка дропов.
+     *
+     * @param User $user Пользователь, запрашивающий доступ.
+     * @return bool true, если пользователь является администратором.
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->isAdmin();
     }
 
     /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, Drop $drop): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can create models.
+     * Проверяет право пользователя на создание дропа.
+     *
+     * @param User $user Пользователь, запрашивающий доступ.
+     * @return bool true, если пользователь является администратором.
      */
     public function create(User $user): bool
     {
-        return false;
+        return $user->isAdmin();
     }
 
     /**
-     * Determine whether the user can update the model.
+     * Проверяет право пользователя на изменение дропа.
+     *
+     * @param User $user Пользователь, запрашивающий доступ.
+     * @param Drop $drop Дроп, данные которого предполагается изменить.
+     * @return bool true, если пользователь является администратором.
      */
     public function update(User $user, Drop $drop): bool
     {
-        return false;
+        return $user->isAdmin();
     }
 
     /**
-     * Determine whether the user can delete the model.
+     * Проверяет право пользователя на мягкое удаление дропа.
+     *
+     * @param User $user Пользователь, запрашивающий доступ.
+     * @param Drop $drop Дроп, который предполагается удалить.
+     * @return bool true, если пользователь является администратором.
      */
     public function delete(User $user, Drop $drop): bool
     {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(User $user, Drop $drop): bool
-    {
-        return false;
-    }
-
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(User $user, Drop $drop): bool
-    {
-        return false;
+        return $user->isAdmin();
     }
 }

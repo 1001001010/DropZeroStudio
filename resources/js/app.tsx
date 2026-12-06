@@ -6,6 +6,7 @@ import { route as routeFn } from 'ziggy-js'
 
 import CookieConsent from '@/components/cookie-consent'
 import { initializeTheme } from '@/hooks/use-appearance'
+import { Toaster } from "@/components/ui/toast"
 
 declare global {
     const route: typeof routeFn
@@ -31,6 +32,7 @@ createInertiaApp({
             el,
             <>
                 <App {...props} />
+                <Toaster />
                 <CookieConsent />
             </>,
         )

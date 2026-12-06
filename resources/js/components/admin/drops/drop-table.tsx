@@ -1,31 +1,28 @@
-import { useMemo, useState } from 'react'
+
+import { useEffect, useRef, useState } from 'react'
+import { Link, router } from '@inertiajs/react'
 
 import {
+    CalendarDays,
     MoreHorizontal,
     Package,
-    // Trash2,
-    CalendarDays,
 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
+import { EditDropDialog } from '@/components/admin/drops/update-drop-dialog'
 
+import { Button } from '@/components/ui/button'
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card'
-import { EditDropDialog } from '@/components/admin/drops/update-drop-dialog'
-import type { Skin } from '@/types'
 import {
     DropdownMenu,
+    DropdownMenuContent,
     DropdownMenuSeparator,
-    // DropdownMenuContent,
-    // DropdownMenuItem,
-    // DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-
 import {
     Table,
     TableBody,
@@ -35,55 +32,74 @@ import {
     TableRow,
 } from '@/components/ui/table'
 
-import type { Drop } from '@/types/index'
-import { DropdownMenuContent } from '@radix-ui/react-dropdown-menu'
+import type { Drop, Skin } from '@/types'
 
-type DropTableProps = {
-    drops: Drop[]
-    skins: Skin[]
+type PaginationLink = {
+    url: string | null
+    label: string
+    active: boolean
 }
 
-export function DropTable({ drops, skins }: DropTableProps) {
-    const [search, setSearch] = useState('')
-    const [statusFilter, setStatusFilter] = useState('all')
+type PaginatedDrops = {
+    data: Drop[]
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+    from: number | null
+    to: number | null
+    links: PaginationLink[]
+}
 
-    const filteredDrops = useMemo(() => {
-        const normalizedSearch = search.trim().toLowerCase()
-        const now = new Date()
+type DropTableProps = {
+    drops: PaginatedDrops
+    skins: Skin[]
+    filters: {
+        search: string
+        status: string
+    }
+}
 
-        return drops.filter((drop) => {
-            const isDeleted = Boolean(drop.deleted_at)
+export function DropTable({
+    drops,
+    skins,
+    filters,
+}: DropTableProps) {
+    const [search, setSearch] = useState(filters.search ?? '')
+    const [statusFilter, setStatusFilter] = useState(
+        filters.status ?? 'all',
+    )
 
-            const matchesSearch =
-                normalizedSearch === '' ||
-                drop.name.toLowerCase().includes(normalizedSearch) ||
-                (drop.skin?.name ?? '')
-                    .toLowerCase()
-                    .includes(normalizedSearch)
+    const isInitialRender = useRef(true)
 
-            if (!matchesSearch) return false
+    /**
+     * Отправляет параметры поиска и фильтрации на сервер.
+     */
+    useEffect(() => {
+        if (isInitialRender.current) {
+            isInitialRender.current = false
 
-            const status = getDropStatus(drop, now)
+            return
+        }
 
-            switch (statusFilter) {
-                case 'active':
-                    return status === 'active'
+        const timeout = window.setTimeout(() => {
+            router.get(
+                route('admin.drops.index'),
+                {
+                    search,
+                    status: statusFilter,
+                    page: 1,
+                },
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                },
+            )
+        }, 300)
 
-                case 'upcoming':
-                    return status === 'upcoming'
-
-                case 'completed':
-                    return status === 'completed'
-
-                case 'deleted':
-                    return isDeleted
-
-                case 'all':
-                default:
-                    return true
-            }
-        })
-    }, [drops, search, statusFilter])
+        return () => window.clearTimeout(timeout)
+    }, [search, statusFilter])
 
     const hasFilters =
         search.trim() !== '' || statusFilter !== 'all'
@@ -98,22 +114,22 @@ export function DropTable({ drops, skins }: DropTableProps) {
                         </CardTitle>
 
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {filteredDrops.length} из {drops.length}
+                            {drops.from ?? 0}–{drops.to ?? 0} из {drops.total}
                         </p>
                     </div>
 
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <input
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={(event) => setSearch(event.target.value)}
                             placeholder="Поиск дропа..."
                             className="h-9 rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                         />
 
                         <select
                             value={statusFilter}
-                            onChange={(e) =>
-                                setStatusFilter(e.target.value)
+                            onChange={(event) =>
+                                setStatusFilter(event.target.value)
                             }
                             className="h-9 rounded-md border bg-background px-3 text-sm outline-none"
                         >
@@ -167,8 +183,8 @@ export function DropTable({ drops, skins }: DropTableProps) {
                         </TableHeader>
 
                         <TableBody>
-                            {filteredDrops.length > 0 ? (
-                                filteredDrops.map((drop) => (
+                            {drops.data.length > 0 ? (
+                                drops.data.map((drop) => (
                                     <DropRow
                                         key={drop.id}
                                         drop={drop}
@@ -178,7 +194,7 @@ export function DropTable({ drops, skins }: DropTableProps) {
                             ) : (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={7}
+                                        colSpan={8}
                                         className="h-56"
                                     >
                                         <div className="flex flex-col items-center justify-center text-center">
@@ -202,6 +218,63 @@ export function DropTable({ drops, skins }: DropTableProps) {
                         </TableBody>
                     </Table>
                 </div>
+
+                {drops.last_page > 1 && (
+                    <div className="flex flex-col gap-3 border-t px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm text-muted-foreground">
+                            Страница {drops.current_page} из {drops.last_page}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-1">
+                            {drops.links.map((link, index) => {
+                                const label = link.label
+                                    .replace('&laquo;', '‹')
+                                    .replace('&raquo;', '›')
+
+                                if (!link.url) {
+                                    return (
+                                        <Button
+                                            key={index}
+                                            variant="outline"
+                                            size="sm"
+                                            disabled
+                                            className="min-w-9"
+                                        >
+                                            <span
+                                                dangerouslySetInnerHTML={{
+                                                    __html: label,
+                                                }}
+                                            />
+                                        </Button>
+                                    )
+                                }
+
+                                return (
+                                    <Button
+                                        key={index}
+                                        asChild
+                                        variant={link.active ? 'default' : 'outline'}
+                                        size="sm"
+                                        className="min-w-9"
+                                    >
+                                        <Link
+                                            href={link.url}
+                                            preserveState
+                                            preserveScroll
+                                            replace
+                                        >
+                                            <span
+                                                dangerouslySetInnerHTML={{
+                                                    __html: label,
+                                                }}
+                                            />
+                                        </Link>
+                                    </Button>
+                                )
+                            })}
+                        </div>
+                    </div>
+                )}
             </CardContent>
         </Card>
     )
@@ -234,16 +307,13 @@ function DropRow({
                 : 'hover:bg-muted/40'
                 }`}
         >
-            {/* Дроп */}
             <TableCell className="py-4 pl-6">
                 <div className="flex items-center gap-3">
-                    {/* <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-muted/40">
-                        <Package className="size-5 text-muted-foreground" />
-                    </div> */}
-
                     <div className="min-w-0">
-                        <p className={`truncate font-medium ${isDeleted ? 'text-muted-foreground' : ''
-                            }`}>
+                        <p
+                            className={`truncate font-medium ${isDeleted ? 'text-muted-foreground' : ''
+                                }`}
+                        >
                             {drop.name || 'Без названия'}
                         </p>
 
@@ -254,7 +324,6 @@ function DropRow({
                 </div>
             </TableCell>
 
-            {/* Скин */}
             <TableCell>
                 <div className="flex items-center gap-3">
                     {drop.skin?.preview_image ? (
@@ -275,21 +344,18 @@ function DropRow({
                 </div>
             </TableCell>
 
-            {/* Тираж */}
             <TableCell>
                 <span className="font-medium tabular-nums">
                     {new Intl.NumberFormat('ru-RU').format(drop.edition_size)} шт.
                 </span>
             </TableCell>
 
-            {/* Цена */}
             <TableCell>
                 <span className="font-medium tabular-nums">
                     {formatCurrency(Number(drop.price))}
                 </span>
             </TableCell>
 
-            {/* Период шитья */}
             <TableCell>
                 <div className="flex flex-col gap-1 text-xs">
                     <div className="flex items-center gap-1.5">
@@ -306,7 +372,6 @@ function DropRow({
                 </div>
             </TableCell>
 
-            {/* Период продаж */}
             <TableCell>
                 <div className="flex flex-col gap-1 text-xs">
                     <div className="flex items-center gap-1.5">
@@ -323,12 +388,10 @@ function DropRow({
                 </div>
             </TableCell>
 
-            {/* Статус */}
             <TableCell>
                 <DropStatusBadge status={status} />
             </TableCell>
 
-            {/* Действия */}
             <TableCell className="pr-6">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -350,41 +413,38 @@ function DropRow({
                                 />
 
                                 <DropdownMenuSeparator />
-
-                                {/* Здесь позже подключим удаление */}
-                            </>
-                        )}
-
-                        {isDeleted && (
-                            <>
-                                {/* Здесь позже подключим восстановление */}
                             </>
                         )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </TableCell>
-        </TableRow >
+        </TableRow>
     )
 }
 
-type DropStatus = 'active' | 'upcoming' | 'completed' | 'draft' | 'deleted'
+type DropStatus =
+    | 'active'
+    | 'upcoming'
+    | 'completed'
+    | 'draft'
+    | 'deleted'
 
-function getDropStatus(
-    drop: Drop,
-    now = new Date(),
-): DropStatus {
+function getDropStatus(drop: Drop): DropStatus {
     if (drop.deleted_at) return 'deleted'
 
     if (!drop.sale_started_at) return 'draft'
 
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
     const start = new Date(`${drop.sale_started_at}T00:00:00`)
 
-    if (start > now) return 'upcoming'
+    if (start > today) return 'upcoming'
 
     if (drop.sale_ended_at) {
         const end = new Date(`${drop.sale_ended_at}T23:59:59`)
 
-        if (end < now) return 'completed'
+        if (end < new Date()) return 'completed'
     }
 
     return 'active'

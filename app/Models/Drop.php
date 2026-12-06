@@ -1,17 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\{
+    Factories\HasFactory,
+    Model,
+    Relations\BelongsTo,
+    Relations\HasMany,
+    SoftDeletes,
+};
+use Illuminate\Support\Carbon;
 
+/**
+ * Модель дропа — ограниченной серии коллекционных фигурок.
+ *
+ * @property int $id
+ * @property int $skin_id
+ * @property string $name
+ * @property int $edition_size
+ * @property string $price
+ * @property Carbon|null $production_started_at
+ * @property Carbon|null $production_completed_at
+ * @property Carbon|null $sale_started_at
+ * @property Carbon|null $sale_ended_at
+ * @property-read string $status
+ * @property-read string $status_label
+ */
 class Drop extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /**
+     * Атрибуты, доступные для массового заполнения.
+     *
+     * @var array<int, string>
+     */
     protected $fillable = [
         'skin_id',
         'name',
@@ -23,11 +48,21 @@ class Drop extends Model
         'sale_ended_at',
     ];
 
+    /**
+     * Атрибуты, автоматически добавляемые при сериализации модели.
+     *
+     * @var array<int, string>
+     */
     protected $appends = [
         'status',
         'status_label',
     ];
 
+    /**
+     * Приводит атрибуты модели к необходимым типам.
+     *
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
@@ -89,7 +124,7 @@ class Drop extends Model
     }
 
     /**
-     * Возвращает название текущего статуса.
+     * Возвращает название текущего статуса дропа.
      */
     public function getStatusLabelAttribute(): string
     {
@@ -104,11 +139,19 @@ class Drop extends Model
         };
     }
 
+    /**
+     * Возвращает скин, к которому относится дроп.
+     *
+     * Учитывает удалённые скины.
+     */
     public function skin(): BelongsTo
     {
         return $this->belongsTo(Skin::class)->withTrashed();
     }
 
+    /**
+     * Возвращает фигурки, входящие в дроп.
+     */
     public function toys(): HasMany
     {
         return $this->hasMany(Toy::class);

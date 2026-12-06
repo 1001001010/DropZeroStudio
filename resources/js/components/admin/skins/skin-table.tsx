@@ -1,10 +1,13 @@
+
 import {
     MoreHorizontal,
     Package,
     Trash2,
 } from 'lucide-react'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+import { Link, router } from '@inertiajs/react'
 
 import { Button } from '@/components/ui/button'
 
@@ -37,65 +40,79 @@ import { DeleteSkinDialog } from '@/components/admin/skins/delete-skin-dialog'
 import { RestoreSkinDialog } from '@/components/admin/skins/restore-skin-dialog'
 import { EditSkinDialog } from '@/components/admin/skins/update-skin-dialog'
 
-import type { Skin } from '@/types/index'
+import type {
+    PaginatedData,
+    Skin,
+} from '@/types/index'
+
+type SkinStatus = 'all' | 'active' | 'inactive' | 'deleted'
+
+interface SkinFilters {
+    search: string
+    status: SkinStatus
+}
+
+interface SkinTableProps {
+    skins: PaginatedData<Skin>
+    filters: SkinFilters
+}
 
 export function SkinTable({
     skins,
-}: {
-    skins: Skin[]
-}) {
-    const [search, setSearch] = useState('')
-    const [statusFilter, setStatusFilter] = useState('all')
+    filters,
+}: SkinTableProps) {
+    const [search, setSearch] = useState(filters.search)
+    const [statusFilter, setStatusFilter] = useState<SkinStatus>(
+        filters.status,
+    )
+
+    const isInitialMount = useRef(true)
 
     /**
-     * Фильтрация скинов по поиску и статусу.
+     * Синхронизирует локальные фильтры с параметрами страницы.
      */
-    const filteredSkins = useMemo(() => {
-        const normalizedSearch = search.trim().toLowerCase()
+    useEffect(() => {
+        setSearch(filters.search)
+        setStatusFilter(filters.status)
+    }, [filters.search, filters.status])
 
-        return skins.filter((skin) => {
-            const isDeleted = Boolean(skin.deleted_at)
+    /**
+     * Отправляет параметры поиска и фильтрации на сервер.
+     *
+     * Запрос выполняется с задержкой, чтобы не отправлять
+     * отдельный запрос при каждом введённом символе.
+     */
+    useEffect(() => {
+        if (isInitialMount.current) {
+            isInitialMount.current = false
+            return
+        }
 
-            const matchesSearch =
-                normalizedSearch === '' ||
-                (skin.name ?? '')
-                    .toLowerCase()
-                    .includes(normalizedSearch) ||
-                (skin.slug ?? '')
-                    .toLowerCase()
-                    .includes(normalizedSearch) ||
-                (skin.description ?? '')
-                    .toLowerCase()
-                    .includes(normalizedSearch)
+        const timeout = setTimeout(() => {
+            router.get(
+                route('admin.skins.index'),
+                {
+                    search,
+                    status: statusFilter,
+                    page: 1,
+                },
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                },
+            )
+        }, 300)
 
-            if (!matchesSearch) {
-                return false
-            }
-
-            switch (statusFilter) {
-                case 'active':
-                    return !isDeleted && skin.is_active
-
-                case 'inactive':
-                    return !isDeleted && !skin.is_active
-
-                case 'deleted':
-                    return isDeleted
-
-                case 'all':
-                default:
-                    return true
-            }
-        })
-    }, [skins, search, statusFilter])
-
-    // Проверяем, есть ли дропы у скинов
-    const hasDrops = skins.some(
-        (skin) => skin.drops && skin.drops.length > 0,
-    )
+        return () => clearTimeout(timeout)
+    }, [search, statusFilter])
 
     const hasFilters =
         search.trim() !== '' || statusFilter !== 'all'
+
+    const hasDrops = skins.data.some(
+        (skin) => skin.drops && skin.drops.length > 0,
+    )
 
     return (
         <Card className="overflow-hidden">
@@ -107,7 +124,7 @@ export function SkinTable({
                         </CardTitle>
 
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {filteredSkins.length} из {skins.length}
+                            {skins.from ?? 0}–{skins.to ?? 0} из {skins.total}
                         </p>
                     </div>
 
@@ -115,7 +132,9 @@ export function SkinTable({
                         search={search}
                         status={statusFilter}
                         onSearchChange={setSearch}
-                        onStatusChange={setStatusFilter}
+                        onStatusChange={(status) =>
+                            setStatusFilter(status as SkinStatus)
+                        }
                     />
                 </div>
             </CardHeader>
@@ -148,8 +167,8 @@ export function SkinTable({
                         </TableHeader>
 
                         <TableBody>
-                            {filteredSkins.length > 0 ? (
-                                filteredSkins.map((skin) => (
+                            {skins.data.length > 0 ? (
+                                skins.data.map((skin) => (
                                     <SkinRow
                                         key={skin.id}
                                         skin={skin}
@@ -184,6 +203,45 @@ export function SkinTable({
                         </TableBody>
                     </Table>
                 </div>
+
+                {skins.last_page > 1 && (
+                    <div className="flex flex-col gap-3 border-t px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm text-muted-foreground">
+                            Страница {skins.current_page} из {skins.last_page}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-1">
+                            {skins.links.map((link, index) => (
+                                <Button
+                                    key={index}
+                                    variant={link.active ? 'default' : 'outline'}
+                                    size="sm"
+                                    disabled={!link.url}
+                                    asChild={Boolean(link.url)}
+                                    className="min-w-9"
+                                >
+                                    {link.url ? (
+                                        <Link
+                                            href={link.url}
+                                            preserveState
+                                            preserveScroll
+                                        >
+                                            {link.label
+                                                .replace('&laquo;', '«')
+                                                .replace('&raquo;', '»')}
+                                        </Link>
+                                    ) : (
+                                        <span>
+                                            {link.label
+                                                .replace('&laquo;', '«')
+                                                .replace('&raquo;', '»')}
+                                        </span>
+                                    )}
+                                </Button>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </CardContent>
         </Card>
     )
@@ -201,7 +259,7 @@ function SkinRow({
             className={`group transition-colors ${isDeleted
                 ? 'bg-destructive/[0.03] hover:bg-destructive/[0.06]'
                 : 'hover:bg-muted/40'
-                } `}
+                }`}
         >
             {/* Скин */}
             <TableCell className="py-4 pl-6">
@@ -210,7 +268,7 @@ function SkinRow({
                         className={`flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${isDeleted
                             ? 'border-destructive/20 bg-destructive/5'
                             : 'bg-muted/40'
-                            } `}
+                            }`}
                     >
                         {skin.preview_image ? (
                             <img
@@ -219,14 +277,14 @@ function SkinRow({
                                 className={`size-full object-cover ${isDeleted
                                     ? 'grayscale opacity-60'
                                     : ''
-                                    } `}
+                                    }`}
                             />
                         ) : (
                             <Package
                                 className={`size-5 ${isDeleted
                                     ? 'text-destructive/50'
                                     : 'text-muted-foreground'
-                                    } `}
+                                    }`}
                             />
                         )}
                     </div>
@@ -237,7 +295,7 @@ function SkinRow({
                                 className={`truncate font-medium ${isDeleted
                                     ? 'text-muted-foreground'
                                     : ''
-                                    } `}
+                                    }`}
                             >
                                 {skin.name || 'Без названия'}
                             </p>
@@ -260,10 +318,8 @@ function SkinRow({
             {/* Описание */}
             <TableCell>
                 <p
-                    className={`max-w-[300px] truncate font-medium ${isDeleted
-                        ? 'text-muted-foreground'
-                        : ''
-                        } `}
+                    className={`max-w-[300px] truncate font-medium ${isDeleted ? 'text-muted-foreground' : ''
+                        }`}
                 >
                     {skin.description || '—'}
                 </p>
@@ -278,37 +334,28 @@ function SkinRow({
                             : 'flex items-center'
                     }
                 >
-                    {/* Основной */}
                     <div
                         className="relative z-30 size-8 shrink-0 rounded-full border-2 border-background ring-1 ring-border shadow-sm transition-all duration-200 hover:z-40 hover:scale-110"
                         style={{
-                            backgroundColor:
-                                skin.primary_color || '#ffffff',
+                            backgroundColor: skin.primary_color || '#ffffff',
                         }}
-                        title={`Основной: ${skin.primary_color ?? '—'
-                            } `}
+                        title={`Основной: ${skin.primary_color ?? '—'}`}
                     />
 
-                    {/* Вторичный */}
                     <div
                         className="relative z-20 -ml-2 size-8 shrink-0 rounded-full border-2 border-background ring-1 ring-border shadow-sm transition-all duration-200 hover:z-40 hover:scale-110"
                         style={{
-                            backgroundColor:
-                                skin.secondary_color || '#ffffff',
+                            backgroundColor: skin.secondary_color || '#ffffff',
                         }}
-                        title={`Вторичный: ${skin.secondary_color ?? '—'
-                            } `}
+                        title={`Вторичный: ${skin.secondary_color ?? '—'}`}
                     />
 
-                    {/* Акцентный */}
                     <div
                         className="relative z-10 -ml-2 size-8 shrink-0 rounded-full border-2 border-background ring-1 ring-border shadow-sm transition-all duration-200 hover:z-40 hover:scale-110"
                         style={{
-                            backgroundColor:
-                                skin.accent_color || '#ffffff',
+                            backgroundColor: skin.accent_color || '#ffffff',
                         }}
-                        title={`Акцентный: ${skin.accent_color ?? '—'
-                            } `}
+                        title={`Акцентный: ${skin.accent_color ?? '—'}`}
                     />
                 </div>
             </TableCell>
@@ -332,10 +379,10 @@ function SkinRow({
                         <Button
                             variant="ghost"
                             size="icon"
-                            className={`size-8 opacity-60 transition-opacity hover: opacity-100 group-hover: opacity-100 ${isDeleted
+                            className={`size-8 opacity-60 transition-opacity hover:opacity-100 group-hover:opacity-100 ${isDeleted
                                 ? 'text-destructive hover:text-destructive'
                                 : ''
-                                } `}
+                                }`}
                         >
                             <MoreHorizontal className="size-4" />
                         </Button>

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
@@ -10,12 +12,20 @@ class ToyVerificationCode extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /**
+     * Создаёт письмо с кодом подтверждения фигурки.
+     *
+     * @param string $code Код подтверждения, отправляемый пользователю.
+     */
     public function __construct(
-        public string $code
+        public string $code,
     ) {
     }
 
-    public function build()
+    /**
+     * Настраивает тему и шаблон электронного письма.
+     */
+    public function build(): static
     {
         return $this
             ->subject('Код подтверждения DropZero Studio')

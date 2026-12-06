@@ -1,24 +1,43 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * Модель истории изменения статусов заказа.
+ *
+ * Хранит события, связанные с изменением состояния заказа.
+ *
+ * @property int $id
+ * @property int $order_id
+ * @property string $event_type
+ * @property string|null $event_key
+ * @property string $title
+ * @property OrderStatus|null $old_status
+ * @property OrderStatus|null $new_status
+ * @property string|null $comment
+ * @property int|null $changed_by
+ * @property Carbon $created_at
+ */
 class OrderStatusHistory extends Model
 {
     /**
-     * Отключаем updated_at.
+     * Отключает обновление updated_at.
      *
      * Исторические события неизменяемы.
      */
     public const UPDATED_AT = null;
 
     /**
-     * Поля, доступные для массового заполнения.
+     * Атрибуты, доступные для массового заполнения.
      *
-     * @var list<string>
+     * @var array<int, string>
      */
     protected $fillable = [
         'order_id',
@@ -33,7 +52,7 @@ class OrderStatusHistory extends Model
     ];
 
     /**
-     * Преобразование типов атрибутов.
+     * Приводит атрибуты модели к необходимым типам.
      *
      * @return array<string, string>
      */
@@ -47,9 +66,7 @@ class OrderStatusHistory extends Model
     }
 
     /**
-     * Заказ, к которому относится событие.
-     *
-     * @return BelongsTo<Order, $this>
+     * Возвращает заказ, к которому относится событие.
      */
     public function order(): BelongsTo
     {
@@ -57,9 +74,7 @@ class OrderStatusHistory extends Model
     }
 
     /**
-     * Пользователь, изменивший статус.
-     *
-     * @return BelongsTo<User, $this>
+     * Возвращает пользователя, изменившего статус заказа.
      */
     public function actor(): BelongsTo
     {

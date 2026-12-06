@@ -1,20 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use App\Enums\PaymentMethod;
-use App\Enums\PaymentStatus;
+use App\Enums\{PaymentMethod, PaymentStatus};
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
+use Illuminate\Support\Carbon;
 
-
+/**
+ * Модель платежа заказа.
+ *
+ * Хранит информацию об оплате, её статусе и подтверждающих документах.
+ *
+ * @property int $id
+ * @property int $order_id
+ * @property string $amount
+ * @property string $currency
+ * @property PaymentStatus $status
+ * @property PaymentMethod|null $method
+ * @property string|null $provider
+ * @property string|null $transaction_id
+ * @property Carbon|null $paid_at
+ * @property Carbon|null $refunded_at
+ * @property string|null $receipt_path
+ * @property string|null $receipt_name
+ * @property string|null $receipt_mime
+ * @property int|null $receipt_size
+ * @property int|null $confirmed_by
+ * @property array<string, mixed>|null $metadata
+ */
 class OrderPayment extends Model
 {
     /**
-     * Поля, доступные для массового заполнения.
+     * Атрибуты, доступные для массового заполнения.
      *
-     * @var list<string>
+     * @var array<int, string>
      */
     protected $fillable = [
         'amount',
@@ -39,7 +61,7 @@ class OrderPayment extends Model
     ];
 
     /**
-     * Преобразование типов атрибутов.
+     * Приводит атрибуты модели к необходимым типам.
      *
      * @return array<string, string>
      */
@@ -60,7 +82,7 @@ class OrderPayment extends Model
     }
 
     /**
-     * Заказ, к которому относится платёж.
+     * Возвращает заказ, к которому относится платёж.
      */
     public function order(): BelongsTo
     {
@@ -68,7 +90,7 @@ class OrderPayment extends Model
     }
 
     /**
-     * Администратор, подтвердивший оплату.
+     * Возвращает администратора, подтвердившего оплату.
      */
     public function confirmer(): BelongsTo
     {
@@ -76,9 +98,7 @@ class OrderPayment extends Model
     }
 
     /**
-     * Файлы, прикреплённые к платежу.
-     *
-     * @return HasMany<OrderAttachment, $this>
+     * Возвращает файлы, прикреплённые к платежу.
      */
     public function attachments(): HasMany
     {

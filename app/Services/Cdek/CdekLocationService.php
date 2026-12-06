@@ -1,16 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Cdek;
 
-use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
-/**
- * Сервис для работы с географическими данными СДЭК.
- *
- * Позволяет искать города, получать информацию о городе
- * и находить пункты выдачи заказов.
- */
 class CdekLocationService
 {
     /**
@@ -22,13 +17,14 @@ class CdekLocationService
     }
 
     /**
-     * Поиск городов по названию.
+     * Ищет города по названию.
      *
      * @param string $city Название или часть названия города.
-     * @param string|null $countryCode ISO-код страны (RU, BY, KZ и т.д.).
+     * @param string|null $countryCode ISO-код страны.
      * @param int $size Максимальное количество результатов.
+     * @return array<int, array<string, mixed>>
      *
-     * @return array
+     * @throws InvalidArgumentException
      */
     public function searchCities(
         string $city,
@@ -54,8 +50,8 @@ class CdekLocationService
             'size' => $size,
         ];
 
-        if ($countryCode !== null && $countryCode !== '') {
-            $params['country_code'] = strtoupper($countryCode);
+        if ($countryCode !== null && trim($countryCode) !== '') {
+            $params['country_code'] = strtoupper(trim($countryCode));
         }
 
         $response = $this->client->get(
@@ -63,18 +59,21 @@ class CdekLocationService
             $params,
         );
 
-        return collect($response)
-            ->map(fn(array $city) => $this->formatCity($city))
-            ->values()
-            ->all();
+        return array_values(
+            array_map(
+                fn(array $city): array => $this->formatCity($city),
+                array_filter($response, 'is_array'),
+            ),
+        );
     }
 
     /**
-     * Получение города по коду СДЭК.
+     * Получает город по коду СДЭК.
      *
      * @param int $cityCode Код города СДЭК.
+     * @return array<string, mixed>|null
      *
-     * @return array|null
+     * @throws InvalidArgumentException
      */
     public function getCity(int $cityCode): ?array
     {
@@ -91,20 +90,23 @@ class CdekLocationService
             ],
         );
 
-        $city = collect($response)->first();
+        $city = collect($response)
+            ->first(fn(mixed $item): bool => is_array($item));
 
-        return $city ? $this->formatCity($city) : null;
+        return $city !== null
+            ? $this->formatCity($city)
+            : null;
     }
 
     /**
-     * Поиск пунктов выдачи заказов в городе.
+     * Ищет пункты выдачи заказов в городе.
      *
      * @param int $cityCode Код города СДЭК.
      * @param string|null $type Тип пункта: PVZ, POSTAMAT или ALL.
+     * @return array<int, array<string, mixed>>
      *
-     * @return array
+     * @throws InvalidArgumentException
      */
-
     public function searchPickupPoints(
         int $cityCode,
         ?string $type = 'ALL',
@@ -115,14 +117,27 @@ class CdekLocationService
             );
         }
 
+        $type = $type !== null
+            ? strtoupper(trim($type))
+            : null;
+
+        if (
+            $type !== null
+            && !in_array($type, ['ALL', 'PVZ', 'POSTAMAT'], true)
+        ) {
+            throw new InvalidArgumentException(
+                'Тип пункта выдачи должен быть PVZ, POSTAMAT или ALL.',
+            );
+        }
+
         $params = [
             'city_code' => $cityCode,
             'size' => 1000,
             'page' => 0,
         ];
 
-        if ($type !== null && strtoupper($type) !== 'ALL') {
-            $params['type'] = strtoupper($type);
+        if ($type !== null && $type !== 'ALL') {
+            $params['type'] = $type;
         }
 
         $response = $this->client->get(
@@ -130,24 +145,19 @@ class CdekLocationService
             $params,
         );
 
-        $response = $this->client->get('deliverypoints', $params);
-
-        return collect($response)
-            ->map(fn(array $point) => $this->formatPickupPoint($point))
-            ->values()
-            ->all();
+        return array_values(
+            array_map(
+                fn(array $point): array => $this->formatPickupPoint($point),
+                array_filter($response, 'is_array'),
+            ),
+        );
     }
 
-
     /**
-     * Приведение ответа API города к единому формату.
+     * Приводит ответ API города к единому формату.
      *
-     * Это позволяет не зависеть от структуры ответа СДЭК
-     * в остальной части приложения.
-     *
-     * @param array $city Ответ API.
-     *
-     * @return array
+     * @param array<string, mixed> $city Ответ API.
+     * @return array<string, mixed>
      */
     private function formatCity(array $city): array
     {
@@ -168,55 +178,31 @@ class CdekLocationService
     }
 
     /**
-     * Приведение ответа API пункта выдачи к единому формату.
+     * Приводит ответ API пункта выдачи к единому формату.
      *
-     * @param array $point Ответ API.
-     *
-     * @return array
+     * @param array<string, mixed> $point Ответ API.
+     * @return array<string, mixed>
      */
     private function formatPickupPoint(array $point): array
     {
-        $location = $point['location'] ?? [];
+        $location = is_array($point['location'] ?? null)
+            ? $point['location']
+            : [];
 
-        return [
-            // Основная информация
-            'code' => $point['code'] ?? null,
-            'uuid' => $point['uuid'] ?? null,
-            'name' => $point['name'] ?? null,
-            'type' => $point['type'] ?? null,
-            'status' => $point['status'] ?? null,
-            'owner_code' => $point['owner_code'] ?? null,
+        $officeImages = $point['office_image_list'] ?? [];
 
-            // Адрес
-            'address' => $location['address'] ?? null,
-            'address_full' => $location['address_full'] ?? null,
-            'address_comment' => $point['address_comment'] ?? null,
-            'city' => $location['city'] ?? null,
-            'region' => $location['region'] ?? null,
-            'country' => $location['country_code'] ?? null,
-            'postal_code' => $location['postal_code'] ?? null,
+        if (!is_array($officeImages)) {
+            $officeImages = [];
+        }
 
-            // Координаты
-            'latitude' => $location['latitude'] ?? null,
-            'longitude' => $location['longitude'] ?? null,
-
-            // Расположение
-            'nearest_station' => $point['nearest_station'] ?? null,
-            'nearest_metro_station' => $point['nearest_metro_station'] ?? null,
-
-            // Контакты и график
-            'work_time' => $point['work_time'] ?? null,
-            'work_time_list' => $point['work_time_list'] ?? [],
-            'work_time_exception_list' => $point['work_time_exception_list'] ?? [],
-            'phones' => $point['phones'] ?? [],
-            'email' => $point['email'] ?? null,
-            'site' => $point['site'] ?? null,
-
-            // Дополнительная информация
-            'note' => $point['note'] ?? null,
-            'office_images' => array_values(array_filter(
+        $officeImageUrls = array_values(
+            array_filter(
                 array_map(
-                    function (array $image): ?string {
+                    static function (mixed $image): ?string {
+                        if (!is_array($image)) {
+                            return null;
+                        }
+
                         $url = $image['url'] ?? null;
 
                         if (!is_string($url)) {
@@ -226,22 +212,71 @@ class CdekLocationService
                         $path = parse_url($url, PHP_URL_PATH);
 
                         $uuid = basename(
-                            is_string($path) ? $path : ''
+                            is_string($path) ? $path : '',
                         );
 
-                        if (!preg_match('/\A[a-f0-9-]{36}\z/i', $uuid)) {
+                        if (
+                            !preg_match(
+                                '/\A[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\z/i',
+                                $uuid,
+                            )
+                        ) {
                             return null;
                         }
 
-                        return route('admin.cdek.office-image', [
-                            'uuid' => $uuid,
-                        ]);
+                        return $uuid;
                     },
-                    $point['office_image_list'] ?? [],
+                    $officeImages,
                 ),
-            )),
+                'is_string',
+            ),
+        );
 
-            // Возможности пункта выдачи
+        return [
+            // Основная информация.
+            'code' => $point['code'] ?? null,
+            'uuid' => $point['uuid'] ?? null,
+            'name' => $point['name'] ?? null,
+            'type' => $point['type'] ?? null,
+            'status' => $point['status'] ?? null,
+            'owner_code' => $point['owner_code'] ?? null,
+
+            // Адрес.
+            'address' => $location['address'] ?? null,
+            'address_full' => $location['address_full'] ?? null,
+            'address_comment' => $point['address_comment'] ?? null,
+            'city' => $location['city'] ?? null,
+            'region' => $location['region'] ?? null,
+            'country' => $location['country_code'] ?? null,
+            'postal_code' => $location['postal_code'] ?? null,
+
+            // Координаты.
+            'latitude' => $location['latitude'] ?? null,
+            'longitude' => $location['longitude'] ?? null,
+
+            // Расположение.
+            'nearest_station' => $point['nearest_station'] ?? null,
+            'nearest_metro_station' => $point['nearest_metro_station'] ?? null,
+
+            // Контакты и график.
+            'work_time' => $point['work_time'] ?? null,
+            'work_time_list' => $point['work_time_list'] ?? [],
+            'work_time_exception_list' => $point['work_time_exception_list'] ?? [],
+            'phones' => $point['phones'] ?? [],
+            'email' => $point['email'] ?? null,
+            'site' => $point['site'] ?? null,
+
+            // Дополнительная информация.
+            'note' => $point['note'] ?? null,
+            'office_images' => array_map(
+                static fn(string $uuid): string => route(
+                    'cdek.office-image',
+                    ['uuid' => $uuid],
+                ),
+                $officeImageUrls,
+            ),
+
+            // Возможности пункта выдачи.
             'take_only' => $point['take_only'] ?? false,
             'is_handout' => $point['is_handout'] ?? false,
             'is_reception' => $point['is_reception'] ?? false,
@@ -251,7 +286,7 @@ class CdekLocationService
             'have_fast_payment_system' => $point['have_fast_payment_system'] ?? false,
             'allowed_cod' => $point['allowed_cod'] ?? false,
 
-            // Ограничения по весу
+            // Ограничения по весу.
             'weight_min' => $point['weight_min'] ?? null,
             'weight_max' => $point['weight_max'] ?? null,
         ];

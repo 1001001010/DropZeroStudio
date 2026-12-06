@@ -17,21 +17,19 @@ class CdekCalculatorService
     /**
      * Рассчитывает стоимость доставки по доступным тарифам.
      *
-     * Города отправления и получения обязательны всегда.
-     * Пункты выдачи передаются дополнительно, если выбрана доставка через ПВЗ.
-     *
-     * Вес указывается в граммах, размеры — в сантиметрах.
-     *
-     * @param array<string, int|string> $fromLocation
-     * @param array<string, int|string> $toLocation
+     * @param array{code: int|string, address?: string|null} $fromLocation
+     * @param array{code: int|string, address?: string|null} $toLocation
      * @param array<int, array{
-     *     weight: int,
-     *     length: int,
-     *     width: int,
-     *     height: int
+     *     weight: int|string,
+     *     length: int|string,
+     *     width: int|string,
+     *     height: int|string,
+     *     comment?: string|null
      * }> $packages
-     *
      * @return array<int, array<string, mixed>>
+     *
+     * @throws InvalidArgumentException
+     * @throws RuntimeException
      */
     public function calculate(
         array $fromLocation,
@@ -48,6 +46,14 @@ class CdekCalculatorService
         );
 
         $this->validatePackages($packages);
+
+        $shipmentPoint = $shipmentPoint !== null
+            ? trim($shipmentPoint)
+            : null;
+
+        $deliveryPoint = $deliveryPoint !== null
+            ? trim($deliveryPoint)
+            : null;
 
         // Основные параметры расчёта.
         $payload = [
@@ -85,27 +91,60 @@ class CdekCalculatorService
         $uniqueTariffs = [];
 
         foreach ($tariffs as $tariff) {
-            if (!isset($tariff['tariff_code'])) {
+            if (!is_array($tariff)) {
                 continue;
             }
 
-            $code = (int) $tariff['tariff_code'];
+            $code = $this->toPositiveInteger(
+                $tariff['tariff_code'] ?? null,
+            );
+
+            $deliverySum = $tariff['delivery_sum'] ?? null;
+
+            if (
+                $code === null
+                || !is_numeric($deliverySum)
+                || !is_finite((float) $deliverySum)
+                || (float) $deliverySum < 0
+            ) {
+                continue;
+            }
+
+            $dateRange = $tariff['delivery_date_range'] ?? [];
+
+            if (!is_array($dateRange)) {
+                $dateRange = [];
+            }
 
             $uniqueTariffs[$code] = [
                 'tariff_code' => $code,
-                'tariff_name' => (string) ($tariff['tariff_name'] ?? ''),
-                'tariff_description' => (string) (
-                    $tariff['tariff_description'] ?? ''
+                'tariff_name' => is_string($tariff['tariff_name'] ?? null)
+                    ? $tariff['tariff_name']
+                    : '',
+                'tariff_description' => is_string(
+                    $tariff['tariff_description'] ?? null,
+                )
+                    ? $tariff['tariff_description']
+                    : '',
+                'delivery_mode' => $this->toNonNegativeInteger(
+                    $tariff['delivery_mode'] ?? null,
                 ),
-                'delivery_mode' => (int) ($tariff['delivery_mode'] ?? 0),
-                'delivery_sum' => (float) ($tariff['delivery_sum'] ?? 0),
-                'period_min' => (int) ($tariff['period_min'] ?? 0),
-                'period_max' => (int) ($tariff['period_max'] ?? 0),
-                'calendar_min' => (int) ($tariff['calendar_min'] ?? 0),
-                'calendar_max' => (int) ($tariff['calendar_max'] ?? 0),
+                'delivery_sum' => (float) $deliverySum,
+                'period_min' => $this->toNonNegativeInteger(
+                    $tariff['period_min'] ?? null,
+                ),
+                'period_max' => $this->toNonNegativeInteger(
+                    $tariff['period_max'] ?? null,
+                ),
+                'calendar_min' => $this->toNonNegativeInteger(
+                    $tariff['calendar_min'] ?? null,
+                ),
+                'calendar_max' => $this->toNonNegativeInteger(
+                    $tariff['calendar_max'] ?? null,
+                ),
                 'delivery_date_range' => [
-                    'min' => $tariff['delivery_date_range']['min'] ?? null,
-                    'max' => $tariff['delivery_date_range']['max'] ?? null,
+                    'min' => $dateRange['min'] ?? null,
+                    'max' => $dateRange['max'] ?? null,
                 ],
             ];
         }
@@ -116,8 +155,10 @@ class CdekCalculatorService
     /**
      * Проверяет корректность направлений доставки.
      *
-     * Код города обязателен независимо от выбранного способа доставки.
-     * ПВЗ может использоваться одновременно с кодом города.
+     * @param array<string, mixed> $fromLocation
+     * @param array<string, mixed> $toLocation
+     *
+     * @throws InvalidArgumentException
      */
     private function validateLocations(
         array $fromLocation,
@@ -125,21 +166,21 @@ class CdekCalculatorService
         ?string $shipmentPoint,
         ?string $deliveryPoint,
     ): void {
-        if (empty($fromLocation['code'])) {
+        if ($this->toPositiveInteger($fromLocation['code'] ?? null) === null) {
             throw new InvalidArgumentException(
-                'Необходимо указать город отправления.',
+                'Необходимо указать корректный город отправления.',
             );
         }
 
-        if (empty($toLocation['code'])) {
+        if ($this->toPositiveInteger($toLocation['code'] ?? null) === null) {
             throw new InvalidArgumentException(
-                'Необходимо указать город получения.',
+                'Необходимо указать корректный город получения.',
             );
         }
 
         if (
-            $shipmentPoint !== null &&
-            trim($shipmentPoint) === ''
+            $shipmentPoint !== null
+            && trim($shipmentPoint) === ''
         ) {
             throw new InvalidArgumentException(
                 'Некорректно указан пункт отправления СДЭК.',
@@ -147,8 +188,8 @@ class CdekCalculatorService
         }
 
         if (
-            $deliveryPoint !== null &&
-            trim($deliveryPoint) === ''
+            $deliveryPoint !== null
+            && trim($deliveryPoint) === ''
         ) {
             throw new InvalidArgumentException(
                 'Некорректно указан пункт получения СДЭК.',
@@ -159,12 +200,9 @@ class CdekCalculatorService
     /**
      * Проверяет параметры упаковки.
      *
-     * @param array<int, array{
-     *     weight: int,
-     *     length: int,
-     *     width: int,
-     *     height: int
-     * }> $packages
+     * @param array<int, mixed> $packages
+     *
+     * @throws InvalidArgumentException
      */
     private function validatePackages(array $packages): void
     {
@@ -175,16 +213,76 @@ class CdekCalculatorService
         }
 
         foreach ($packages as $package) {
+            if (!is_array($package)) {
+                throw new InvalidArgumentException(
+                    'Некорректные параметры упаковки.',
+                );
+            }
+
             foreach (['weight', 'length', 'width', 'height'] as $field) {
                 if (
-                    !isset($package[$field]) ||
-                    (int) $package[$field] < 1
+                    $this->toPositiveInteger($package[$field] ?? null) === null
                 ) {
                     throw new InvalidArgumentException(
                         'Некорректные параметры упаковки.',
                     );
                 }
             }
+
+            if (
+                isset($package['comment'])
+                && !is_string($package['comment'])
+            ) {
+                throw new InvalidArgumentException(
+                    'Комментарий к посылке должен быть строкой.',
+                );
+            }
         }
+    }
+
+    /**
+     * Преобразует значение в положительное целое число.
+     *
+     * Принимает целое число или строку из цифр.
+     */
+    private function toPositiveInteger(mixed $value): ?int
+    {
+        if (
+            !is_int($value)
+            && !(
+                is_string($value)
+                && preg_match('/\A[1-9]\d*\z/', $value)
+            )
+        ) {
+            return null;
+        }
+
+        $integer = filter_var($value, FILTER_VALIDATE_INT);
+
+        return $integer !== false && $integer > 0
+            ? $integer
+            : null;
+    }
+
+    /**
+     * Преобразует значение в неотрицательное целое число.
+     */
+    private function toNonNegativeInteger(mixed $value): ?int
+    {
+        if (
+            !is_int($value)
+            && !(
+                is_string($value)
+                && preg_match('/\A\d+\z/', $value)
+            )
+        ) {
+            return null;
+        }
+
+        $integer = filter_var($value, FILTER_VALIDATE_INT);
+
+        return $integer !== false && $integer >= 0
+            ? $integer
+            : null;
     }
 }

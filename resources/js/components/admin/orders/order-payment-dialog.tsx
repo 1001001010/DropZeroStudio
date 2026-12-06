@@ -126,7 +126,7 @@ export function OrderPaymentDialog({
 
         if (payment) {
             put(
-                route('admin.orders.payments.update', orderId),
+                route('admin.payments.update', orderId),
                 options,
             )
 
@@ -134,7 +134,7 @@ export function OrderPaymentDialog({
         }
 
         post(
-            route('admin.orders.payments.store', orderId),
+            route('admin.payments.store', orderId),
             options,
         )
     }

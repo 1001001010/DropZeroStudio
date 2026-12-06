@@ -53,7 +53,7 @@ export function useToyAuth() {
                 return null
             }
 
-            const response = await fetch('/auth/send-code', {
+            const response = await fetch(route('login.store'), {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {

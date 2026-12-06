@@ -1,22 +1,43 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
+/**
+ * Модель пользователя.
+ *
+ * Хранит данные учётной записи, права администратора
+ * и связи с фигурками и заказами.
+ *
+ * @property int $id
+ * @property string $email
+ * @property bool $is_admin
+ * @property Carbon|null $email_verified_at
+ */
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    /**
+     * Атрибуты, доступные для массового заполнения.
+     *
+     * @var array<int, string>
+     */
     protected $fillable = [
         'email',
     ];
 
     /**
-     * Приведение атрибутов модели к нужным типам.
+     * Приводит атрибуты модели к необходимым типам.
+     *
+     * @return array<string, string>
      */
     protected function casts(): array
     {
@@ -28,8 +49,6 @@ class User extends Authenticatable
 
     /**
      * Возвращает фигурки пользователя.
-     *
-     * @return HasMany<Toy, $this>
      */
     public function toys(): HasMany
     {
@@ -46,8 +65,6 @@ class User extends Authenticatable
 
     /**
      * Возвращает заказы, созданные пользователем.
-     *
-     * @return HasMany<Order, $this>
      */
     public function createdOrders(): HasMany
     {
@@ -56,8 +73,6 @@ class User extends Authenticatable
 
     /**
      * Возвращает историю изменений статусов заказов.
-     *
-     * @return HasMany<OrderStatusHistory, $this>
      */
     public function orderStatusChanges(): HasMany
     {
@@ -66,8 +81,6 @@ class User extends Authenticatable
 
     /**
      * Возвращает файлы, загруженные пользователем.
-     *
-     * @return HasMany<OrderAttachment, $this>
      */
     public function uploadedOrderAttachments(): HasMany
     {
@@ -76,8 +89,6 @@ class User extends Authenticatable
 
     /**
      * Возвращает платежи, подтверждённые пользователем.
-     *
-     * @return HasMany<OrderPayment, $this>
      */
     public function confirmedPayments(): HasMany
     {

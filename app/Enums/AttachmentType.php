@@ -1,31 +1,27 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum AttachmentType: string
 {
-    /**
-     * Подтверждение оплаты.
-     */
+    /** Подтверждение оплаты. */
     case PaymentReceipt = 'payment_receipt';
 
-    /**
-     * Документы, связанные с доставкой.
-     */
+    /** Документы, связанные с доставкой. */
     case ShippingDocument = 'shipping_document';
 
-    /**
-     * Фотография товара.
-     */
+    /** Фотография товара. */
     case ProductPhoto = 'product_photo';
 
-    /**
-     * Прочие файлы.
-     */
+    /** Прочие файлы. */
     case Other = 'other';
 
     /**
-     * Человекочитаемое название типа файла.
+     * Возвращает человекочитаемое название типа вложения.
+     *
+     * @return string Название типа файла на русском языке.
      */
     public function label(): string
     {

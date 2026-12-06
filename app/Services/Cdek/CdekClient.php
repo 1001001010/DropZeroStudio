@@ -1,16 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Cdek;
 
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Client\{ConnectionException, Response};
+use Illuminate\Support\Facades\{Cache, Http};
+use InvalidArgumentException;
 use RuntimeException;
-use Illuminate\Http\Client\Response;
 
 class CdekClient
 {
     private string $baseUrl;
+
+    private string $fileBaseUrl;
 
     private string $clientId;
 
@@ -20,7 +23,12 @@ class CdekClient
     {
         $this->baseUrl = rtrim(
             (string) config('services.cdek.api_url'),
-            '/'
+            '/',
+        );
+
+        $this->fileBaseUrl = rtrim(
+            (string) config('services.cdek.file_url'),
+            '/',
         );
 
         $this->clientId = (string) config('services.cdek.client_id');
@@ -32,7 +40,7 @@ class CdekClient
             || $this->clientSecret === ''
         ) {
             throw new RuntimeException(
-                'CDEK API credentials are not configured.'
+                'CDEK API credentials are not configured.',
             );
         }
     }
@@ -40,17 +48,14 @@ class CdekClient
     /**
      * Получает OAuth-токен или возвращает ранее сохранённый.
      *
-     * Токен кэшируется немного меньше срока его действия,
-     * чтобы не использовать уже истёкший токен.
+     * Токен хранится в Laravel Cache немного меньше срока его действия.
      *
      * @throws ConnectionException
+     * @throws RuntimeException
      */
     public function getAccessToken(): string
     {
-        $cacheKey = 'cdek_access_token_' . hash(
-            'sha256',
-            $this->baseUrl . '|' . $this->clientId
-        );
+        $cacheKey = $this->getTokenCacheKey();
 
         $cachedToken = Cache::get($cacheKey);
 
@@ -60,6 +65,7 @@ class CdekClient
 
         $response = Http::asForm()
             ->acceptJson()
+            ->connectTimeout(10)
             ->timeout(15)
             ->post("{$this->baseUrl}/oauth/token", [
                 'grant_type' => 'client_credentials',
@@ -70,23 +76,29 @@ class CdekClient
         if ($response->failed()) {
             throw new RuntimeException(
                 'CDEK authorization failed: '
-                . ($response->json('message') ?? $response->body())
+                . $this->getErrorMessage($response),
             );
         }
 
         $token = $response->json('access_token');
-        $expiresIn = (int) $response->json('expires_in', 3600);
+        $expiresIn = $response->json('expires_in', 3600);
 
         if (!is_string($token) || $token === '') {
             throw new RuntimeException(
-                'CDEK authorization response does not contain an access token.'
+                'CDEK authorization response does not contain an access token.',
+            );
+        }
+
+        if (!is_numeric($expiresIn) || (int) $expiresIn < 1) {
+            throw new RuntimeException(
+                'CDEK authorization response contains an invalid token lifetime.',
             );
         }
 
         Cache::put(
             $cacheKey,
             $token,
-            now()->addSeconds(max(1, $expiresIn - 60))
+            now()->addSeconds(max(1, (int) $expiresIn - 60)),
         );
 
         return $token;
@@ -95,16 +107,25 @@ class CdekClient
     /**
      * Выполняет GET-запрос к API СДЭК.
      *
+     * @param array<string, mixed> $query
+     * @return array<string, mixed>
+     *
      * @throws ConnectionException
+     * @throws RuntimeException
      */
     public function get(string $endpoint, array $query = []): array
     {
         return $this->request('GET', $endpoint, $query);
     }
+
     /**
      * Выполняет POST-запрос к API СДЭК.
      *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     *
      * @throws ConnectionException
+     * @throws RuntimeException
      */
     public function post(string $endpoint, array $payload = []): array
     {
@@ -112,103 +133,12 @@ class CdekClient
     }
 
     /**
-     * Общий метод отправки запросов с авторизацией.
+     * Выполняет DELETE-запрос к API СДЭК.
      *
-     * @throws ConnectionException
-     */
-    private function request(
-        string $method,
-        string $endpoint,
-        array $data = []
-    ): array {
-        $url = "{$this->baseUrl}/" . ltrim($endpoint, '/');
-
-        $options = strtoupper($method) === 'GET'
-            ? ['query' => $data]
-            : ['json' => $data];
-
-        $response = Http::acceptJson()
-            ->withToken($this->getAccessToken())
-            ->timeout(30)
-            ->send(strtoupper($method), $url, $options);
-
-        if ($response->failed()) {
-            $message = $response->json('message') ?? $response->body();
-
-            throw new RuntimeException(
-                "CDEK API error ({$response->status()}): {$message}"
-            );
-        }
-
-        $result = $response->json();
-
-        if ($response->noContent() || $response->body() === '') {
-            return [];
-        }
-
-        if (!is_array($result)) {
-            throw new RuntimeException(
-                'CDEK API returned an invalid response.'
-            );
-        }
-
-        return $result;
-    }
-
-    /**
-     * Загружает файл с файлового сервера СДЭК.
-     *
-     * Запрос выполняется с OAuth-авторизацией.
+     * @return array<string, mixed>
      *
      * @throws ConnectionException
      * @throws RuntimeException
-     */
-    public function getFile(string $path): Response
-    {
-        $fileBaseUrl = rtrim(
-            (string) config('services.cdek.file_url'),
-            '/'
-        );
-
-        if ($fileBaseUrl === '') {
-            throw new RuntimeException(
-                'CDEK file server URL is not configured.'
-            );
-        }
-
-        // Разрешаем загружать только фотографии офисов СДЭК.
-        if (
-            !preg_match(
-                '#\Afile-storage/web/object/office-photo/[a-f0-9-]{36}\z#i',
-                ltrim($path, '/')
-            )
-        ) {
-            throw new RuntimeException(
-                'Invalid CDEK file path.'
-            );
-        }
-
-        $url = $fileBaseUrl . '/' . ltrim($path, '/');
-
-        $response = Http::withToken($this->getAccessToken())
-            ->accept('image/*')
-            ->timeout(30)
-            ->get($url);
-
-        if ($response->failed()) {
-            throw new RuntimeException(
-                "CDEK file server error ({$response->status()}): "
-                . $response->body()
-            );
-        }
-
-        return $response;
-    }
-
-    /**
-     * Выполняет DELETE-запрос к API СДЭК.
-     *
-     * @throws ConnectionException
      */
     public function delete(string $endpoint): array
     {
@@ -216,16 +146,232 @@ class CdekClient
     }
 
     /**
-     * Регистрирует подписку на уведомления СДЭК.
+     * Отправляет HTTP-запрос с OAuth-авторизацией.
+     *
+     * При истёкшем токене повторяет GET и DELETE один раз
+     * с новым токеном. POST автоматически не повторяется,
+     * чтобы избежать непреднамеренного дублирования операций.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
      *
      * @throws ConnectionException
      * @throws RuntimeException
      */
+    private function request(
+        string $method,
+        string $endpoint,
+        array $data = [],
+    ): array {
+        $method = strtoupper($method);
+
+        $url = "{$this->baseUrl}/" . ltrim($endpoint, '/');
+
+        $response = $this->sendRequest(
+            $method,
+            $url,
+            $data,
+            $this->getAccessToken(),
+        );
+
+        if ($response->status() === 401) {
+            Cache::forget($this->getTokenCacheKey());
+
+            if (in_array($method, ['GET', 'DELETE'], true)) {
+                $response = $this->sendRequest(
+                    $method,
+                    $url,
+                    $data,
+                    $this->getAccessToken(),
+                );
+            }
+        }
+
+        if ($response->failed()) {
+            throw new RuntimeException(
+                "CDEK API error ({$response->status()}): "
+                . $this->getErrorMessage($response),
+            );
+        }
+
+        if ($response->noContent() || $response->body() === '') {
+            return [];
+        }
+
+        $result = $response->json();
+
+        if (!is_array($result)) {
+            throw new RuntimeException(
+                'CDEK API returned an invalid response.',
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Отправляет HTTP-запрос с указанным токеном.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @throws ConnectionException
+     */
+    private function sendRequest(
+        string $method,
+        string $url,
+        array $data,
+        string $token,
+    ): Response {
+        $request = Http::acceptJson()
+            ->withToken($token)
+            ->connectTimeout(10)
+            ->timeout(30);
+
+        if ($method === 'GET') {
+            return $request->get($url, $data);
+        }
+
+        if ($method === 'DELETE') {
+            return $request->delete($url);
+        }
+
+        return $request->send($method, $url, [
+            'json' => $data,
+        ]);
+    }
+
+    /**
+     * Загружает фотографию офиса с файлового сервера СДЭК.
+     *
+     * Разрешены только файлы из каталога фотографий офисов.
+     *
+     * @throws ConnectionException
+     * @throws RuntimeException
+     */
+    public function getFile(string $path): Response
+    {
+        if ($this->fileBaseUrl === '') {
+            throw new RuntimeException(
+                'CDEK file server URL is not configured.',
+            );
+        }
+
+        $path = ltrim($path, '/');
+
+        if (
+            !preg_match(
+                '#\Afile-storage/web/object/office-photo/'
+                . '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-'
+                . '[a-f0-9]{4}-[a-f0-9]{12}\z#i',
+                $path,
+            )
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid CDEK file path.',
+            );
+        }
+
+        $url = "{$this->fileBaseUrl}/{$path}";
+
+        $response = $this->sendFileRequest(
+            $url,
+            $this->getAccessToken(),
+        );
+
+        if ($response->status() === 401) {
+            Cache::forget($this->getTokenCacheKey());
+
+            $response = $this->sendFileRequest(
+                $url,
+                $this->getAccessToken(),
+            );
+        }
+
+        if ($response->failed()) {
+            throw new RuntimeException(
+                "CDEK file server error ({$response->status()}): "
+                . $this->getErrorMessage($response),
+            );
+        }
+
+        $contentType = strtolower(
+            trim(explode(';', $response->header('Content-Type') ?? '')[0]),
+        );
+
+        if (!str_starts_with($contentType, 'image/')) {
+            throw new RuntimeException(
+                'CDEK file server returned an invalid file type.',
+            );
+        }
+
+        return $response;
+    }
+
+    /**
+     * Отправляет запрос на файловый сервер СДЭК.
+     *
+     * @throws ConnectionException
+     */
+    private function sendFileRequest(
+        string $url,
+        string $token,
+    ): Response {
+        return Http::withToken($token)
+            ->accept('image/*')
+            ->connectTimeout(10)
+            ->timeout(30)
+            ->get($url);
+    }
+
+    /**
+     * Формирует уникальный ключ кэша OAuth-токена.
+     *
+     * Учитывает адрес API, идентификатор клиента
+     * и хеш секрета клиента.
+     */
+    private function getTokenCacheKey(): string
+    {
+        return 'cdek_access_token_' . hash(
+            'sha256',
+            $this->baseUrl
+            . '|'
+            . $this->clientId
+            . '|'
+            . hash('sha256', $this->clientSecret),
+        );
+    }
+
+    /**
+     * Извлекает сообщение об ошибке из ответа СДЭК.
+     */
+    private function getErrorMessage(Response $response): string
+    {
+        $message = $response->json('message');
+
+        if (is_string($message) && $message !== '') {
+            return $message;
+        }
+
+        return 'Unexpected response from CDEK API.';
+    }
+
+    /**
+     * Регистрирует подписку на уведомления СДЭК.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws ConnectionException
+     * @throws InvalidArgumentException
+     * @throws RuntimeException
+     */
     public function registerWebhook(string $url): array
     {
-        if (!filter_var($url, FILTER_VALIDATE_URL)) {
+        if (
+            !filter_var($url, FILTER_VALIDATE_URL)
+            || parse_url($url, PHP_URL_SCHEME) !== 'https'
+        ) {
             throw new InvalidArgumentException(
-                'Необходимо указать корректный URL вебхука.',
+                'Необходимо указать корректный HTTPS URL вебхука.',
             );
         }
 
@@ -238,6 +384,8 @@ class CdekClient
     /**
      * Получает список зарегистрированных вебхуков.
      *
+     * @return array<string, mixed>
+     *
      * @throws ConnectionException
      * @throws RuntimeException
      */
@@ -249,7 +397,10 @@ class CdekClient
     /**
      * Удаляет подписку на вебхук.
      *
+     * @return array<string, mixed>
+     *
      * @throws ConnectionException
+     * @throws InvalidArgumentException
      * @throws RuntimeException
      */
     public function deleteWebhook(string $uuid): array

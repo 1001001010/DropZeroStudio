@@ -1,4 +1,10 @@
-import { MoreHorizontal, CircleUserRound, Trash2, ArchiveRestore } from 'lucide-react'
+
+import {
+    MoreHorizontal,
+    CircleUserRound,
+    Trash2,
+    ArchiveRestore,
+} from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -14,13 +20,13 @@ import {
 
 import { ToyStatusBadge } from '@/components/admin/toys/toy-status-badge'
 
-import type { Toy } from '@/components/admin/toys/types'
+import type { ToyListItem } from '@/types'
 
 type ToyRowProps = {
-    toy: Toy
+    toy: ToyListItem
     deletedView: boolean
-    onDelete: (toy: Toy) => void
-    onRestore: (toy: Toy) => void
+    onDelete: (toy: ToyListItem) => void
+    onRestore: (toy: ToyListItem) => void
 }
 
 function formatDate(date: string | null) {
@@ -62,7 +68,7 @@ export function ToyRow({
                         <img
                             src={`/storage/${toy.toyPhoto}`}
                             alt={toy.skinName || `Экземпляр №${toy.number}`}
-                            className={`size-full object-cover`}
+                            className="size-full object-cover"
                         />
                     </div>
 

@@ -48,11 +48,11 @@ import {
 import { ToyRow } from '@/components/admin/toys/toy-row'
 
 import type {
-    Toy,
+    ToyListItem,
     ToyDrop,
     ToyFilters,
     PaginatedToys,
-} from '@/components/admin/toys/types'
+} from '@/types'
 
 type ToyTableProps = {
     toys: PaginatedToys
@@ -68,7 +68,7 @@ export function ToyTable({
     deletedCount,
 }: ToyTableProps) {
     const [search, setSearch] = useState(filters.search ?? '')
-    const [selectedToy, setSelectedToy] = useState<Toy | null>(null)
+    const [selectedToy, setSelectedToy] = useState<ToyListItem | null>(null)
     const [processing, setProcessing] = useState(false)
 
     const deletedView = filters.status === 'deleted'
@@ -133,7 +133,7 @@ export function ToyTable({
     }
 
     // Восстановление игрушки
-    function handleRestore(toy: Toy) {
+    function handleRestore(toy: ToyListItem) {
         router.post(
             route('admin.toys.restore', toy.id),
             {},

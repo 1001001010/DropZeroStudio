@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum PaymentMethod: string
@@ -11,7 +13,9 @@ enum PaymentMethod: string
     case Crypto = 'crypto';
 
     /**
-     * Возвращает название способа оплаты.
+     * Возвращает человекочитаемое название способа оплаты.
+     *
+     * @return string Название способа оплаты на русском языке.
      */
     public function label(): string
     {

@@ -5,7 +5,7 @@ import { ToyHeader } from '@/components/admin/toys/toy-header'
 import { ToyStats } from '@/components/admin/toys/toy-stats'
 import { ToyTable } from '@/components/admin/toys/toy-table'
 
-import type { ToyPageProps } from '@/components/admin/toys/types'
+import type { ToyPageProps } from '@/types'
 import MainLayout from '@/layouts/MainLayout'
 
 export default function ToyPage({

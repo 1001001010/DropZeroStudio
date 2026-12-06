@@ -1,15 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\ShipmentStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * Модель отправления заказа.
+ *
+ * Хранит информацию о доставке, получателе, тарифе и отслеживании отправления.
+ *
+ * @property int $id
+ * @property int $order_id
+ * @property string $provider
+ * @property string|null $provider_order_id
+ * @property string|null $tracking_number
+ * @property ShipmentStatus $status
+ * @property string $recipient_name
+ * @property string $phone
+ * @property string $country
+ * @property string $city
+ * @property string|null $postal_code
+ * @property string $address
+ * @property int|null $from_city_code
+ * @property int|null $to_city_code
+ * @property string|null $from_city
+ * @property string|null $to_city
+ * @property string|null $delivery_mode
+ * @property int|null $tariff_code
+ * @property string|null $tariff_name
+ * @property string|null $pickup_point_code
+ * @property string|null $pickup_point_address
+ * @property int $weight
+ * @property int|null $length
+ * @property int|null $width
+ * @property int|null $height
+ * @property string $delivery_cost
+ * @property string $currency
+ * @property string|null $label_path
+ * @property array<string, mixed>|null $shipping_data
+ * @property Carbon|null $shipped_at
+ * @property Carbon|null $delivered_at
+ */
 class OrderShipment extends Model
 {
     /**
      * Атрибуты, доступные для массового заполнения.
+     *
+     * @var array<int, string>
      */
     protected $fillable = [
         // Основные данные отправления.
@@ -61,7 +103,9 @@ class OrderShipment extends Model
     ];
 
     /**
-     * Приведение атрибутов модели к нужным типам.
+     * Приводит атрибуты модели к необходимым типам.
+     *
+     * @return array<string, string>
      */
     protected function casts(): array
     {
@@ -90,7 +134,7 @@ class OrderShipment extends Model
     }
 
     /**
-     * Заказ, к которому относится отправление.
+     * Возвращает заказ, к которому относится отправление.
      */
     public function order(): BelongsTo
     {

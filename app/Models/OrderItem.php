@@ -1,16 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Модель позиции заказа.
+ *
+ * Хранит снимок информации о товаре на момент оформления заказа.
+ *
+ * @property int $id
+ * @property int $order_id
+ * @property int|null $drop_id
+ * @property int|null $skin_id
+ * @property int|null $toy_id
+ * @property string $product_name
+ * @property string|null $drop_name
+ * @property string|null $skin_name
+ * @property string|null $product_code
+ * @property int $quantity
+ * @property string $unit_price
+ * @property string $total_price
+ * @property array<string, mixed>|null $metadata
+ */
 class OrderItem extends Model
 {
     /**
-     * Поля, доступные для массового заполнения.
+     * Атрибуты, доступные для массового заполнения.
      *
-     * @var list<string>
+     * @var array<int, string>
      */
     protected $fillable = [
         'drop_id',
@@ -31,7 +52,7 @@ class OrderItem extends Model
     ];
 
     /**
-     * Преобразование типов атрибутов.
+     * Приводит атрибуты модели к необходимым типам.
      *
      * @return array<string, string>
      */
@@ -48,9 +69,7 @@ class OrderItem extends Model
     }
 
     /**
-     * Заказ, которому принадлежит позиция.
-     *
-     * @return BelongsTo<Order, $this>
+     * Возвращает заказ, которому принадлежит позиция.
      */
     public function order(): BelongsTo
     {
@@ -58,9 +77,7 @@ class OrderItem extends Model
     }
 
     /**
-     * Связанный дроп из каталога.
-     *
-     * @return BelongsTo<Drop, $this>
+     * Возвращает связанный дроп из каталога.
      */
     public function drop(): BelongsTo
     {
@@ -68,9 +85,7 @@ class OrderItem extends Model
     }
 
     /**
-     * Связанный скин.
-     *
-     * @return BelongsTo<Skin, $this>
+     * Возвращает связанный скин.
      */
     public function skin(): BelongsTo
     {
@@ -78,9 +93,7 @@ class OrderItem extends Model
     }
 
     /**
-     * Связанная физическая фигурка.
-     *
-     * @return BelongsTo<Toy, $this>
+     * Возвращает связанную физическую фигурку.
      */
     public function toy(): BelongsTo
     {

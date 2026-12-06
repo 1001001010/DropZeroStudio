@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\{
+use App\Http\Requests\Auth\{
     EmailCodeRequest,
     SecretVerifyRequest,
+    VerifyToyCodeRequest,
     ToyLoginCodeRequest,
-    VerifyToyCodeRequest
 };
-use App\Services\Аuth\LoginService;
+use App\Services\Auth\LoginService;
 use Illuminate\Http\{
     JsonResponse,
     RedirectResponse,

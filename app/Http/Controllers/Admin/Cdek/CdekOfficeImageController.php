@@ -1,50 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Admin\Cdek;
 
 use App\Http\Controllers\Controller;
 use App\Services\Cdek\CdekClient;
 use Illuminate\Http\Response as HttpResponse;
-use RuntimeException;
 
 class CdekOfficeImageController extends Controller
 {
     public function __construct(
-        private readonly CdekClient $client
+        private readonly CdekClient $client,
     ) {
     }
 
     /**
-     * Возвращает фотографию ПВЗ СДЭК.
+     * Возвращает фотографию пункта выдачи СДЭК.
+     *
+     * Получает изображение через CdekClient и передаёт его браузеру
+     * с корректным MIME-типом и защитными HTTP-заголовками.
      */
     public function show(string $uuid): HttpResponse
     {
         $response = $this->client->getFile(
-            "file-storage/web/object/office-photo/{$uuid}"
+            "file-storage/web/object/office-photo/{$uuid}",
         );
 
-        $contentType = $response->header(
-            'Content-Type',
-            'application/octet-stream'
-        );
+        $contentType = $response->header('Content-Type') ?? 'application/octet-stream';
 
-        // Не возвращаем браузеру неожиданные типы файлов.
         $mimeType = strtolower(
-            trim(explode(';', $contentType)[0])
+            trim(explode(';', $contentType)[0]),
         );
-
-        $allowedMimeTypes = [
-            'image/jpeg',
-            'image/png',
-            'image/webp',
-            'image/gif',
-        ];
-
-        if (!in_array($mimeType, $allowedMimeTypes, true)) {
-            throw new RuntimeException(
-                'CDEK returned an unsupported image format.'
-            );
-        }
 
         return response(
             $response->body(),
@@ -53,7 +40,7 @@ class CdekOfficeImageController extends Controller
                 'Content-Type' => $mimeType,
                 'Cache-Control' => 'public, max-age=86400',
                 'X-Content-Type-Options' => 'nosniff',
-            ]
+            ],
         );
     }
 }

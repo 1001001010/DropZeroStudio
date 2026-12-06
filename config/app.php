@@ -4,12 +4,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Application Name
+    | Название приложения
     |--------------------------------------------------------------------------
     |
-    | This value is the name of your application, which will be used when the
-    | framework needs to place the application's name in a notification or
-    | other UI elements where an application name needs to be displayed.
+    | Название приложения используется Laravel в уведомлениях
+    | и других элементах, где требуется его отображение.
     |
     */
 
@@ -17,12 +16,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Application Environment
+    | Окружение приложения
     |--------------------------------------------------------------------------
     |
-    | This value determines the "environment" your application is currently
-    | running in. This may determine how you prefer to configure various
-    | services the application utilizes. Set this in your ".env" file.
+    | Определяет текущее окружение приложения.
+    | Значение задаётся в файле .env.
     |
     */
 
@@ -30,12 +28,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Application Debug Mode
+    | Режим отладки
     |--------------------------------------------------------------------------
     |
-    | When your application is in debug mode, detailed error messages with
-    | stack traces will be shown on every error that occurs within your
-    | application. If disabled, a simple generic error page is shown.
+    | При включённом режиме отладки Laravel показывает подробную
+    | информацию об ошибках, включая трассировку стека.
+    | В production этот параметр должен быть выключен.
     |
     */
 
@@ -43,12 +41,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Application URL
+    | URL приложения
     |--------------------------------------------------------------------------
     |
-    | This URL is used by the console to properly generate URLs when using
-    | the Artisan command line tool. You should set this to the root of
-    | the application so that it's available within Artisan commands.
+    | Используется Laravel для формирования ссылок,
+    | в том числе при выполнении Artisan-команд.
     |
     */
 
@@ -56,12 +53,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Application Timezone
+    | Часовой пояс
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Используется PHP и Laravel при работе с датами и временем.
+    | UTC рекомендуется для хранения и обработки времени.
     |
     */
 
@@ -69,29 +65,45 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Application Locale Configuration
+    | Основной язык приложения
     |--------------------------------------------------------------------------
     |
-    | The application locale determines the default locale that will be used
-    | by Laravel's translation / localization methods. This option can be
-    | set to any locale for which you plan to have translation strings.
+    | Определяет язык переводов, используемый Laravel
+    | по умолчанию.
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
-
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
-
-    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+    'locale' => env('APP_LOCALE', 'ru'),
 
     /*
     |--------------------------------------------------------------------------
-    | Encryption Key
+    | Резервный язык
     |--------------------------------------------------------------------------
     |
-    | This key is utilized by Laravel's encryption services and should be set
-    | to a random, 32 character string to ensure that all encrypted values
-    | are secure. You should do this prior to deploying the application.
+    | Используется, если перевод на основной язык отсутствует.
+    |
+    */
+
+    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Язык тестовых данных
+    |--------------------------------------------------------------------------
+    |
+    | Определяет язык Faker при генерации тестовых данных.
+    |
+    */
+
+    'faker_locale' => env('APP_FAKER_LOCALE', 'ru_RU'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Шифрование
+    |--------------------------------------------------------------------------
+    |
+    | Алгоритм и ключ, используемые Laravel для шифрования данных.
+    | Ключ должен храниться в .env и не попадать в систему контроля версий.
     |
     */
 
@@ -99,22 +111,19 @@ return [
 
     'key' => env('APP_KEY'),
 
-    'previous_keys' => [
-        ...array_filter(
-            explode(',', env('APP_PREVIOUS_KEYS', ''))
-        ),
-    ],
+    'previous_keys' => array_filter(
+        explode(',', env('APP_PREVIOUS_KEYS', ''))
+    ),
 
     /*
     |--------------------------------------------------------------------------
-    | Maintenance Mode Driver
+    | Режим обслуживания
     |--------------------------------------------------------------------------
     |
-    | These configuration options determine the driver used to determine and
-    | manage Laravel's "maintenance mode" status. The "cache" driver will
-    | allow maintenance mode to be controlled across multiple machines.
-    |
-    | Supported drivers: "file", "cache"
+    | Определяет механизм включения режима обслуживания.
+    | Драйвер file хранит состояние в файловой системе.
+    | Хранилище database используется при соответствующем
+    | драйвере cache.
     |
     */
 

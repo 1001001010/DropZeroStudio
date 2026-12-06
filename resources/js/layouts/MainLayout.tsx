@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { usePage } from '@inertiajs/react'
 
-import { Toaster } from '@/components/ui/sonner'
+// import { Toaster } from '@/components/ui/sonner'
 import { toast } from "@/components/ui/toast"
 
 import type { MainLayoutPageProps } from '@/types'
@@ -19,32 +19,27 @@ interface MainLayoutProps {
  * и глобальных уведомлений Laravel.
  */
 export default function MainLayout({ children }: MainLayoutProps) {
-    const { flash } = usePage<MainLayoutPageProps>().props
+    const { msg } = usePage<MainLayoutPageProps>().props
+    console.log('msg', msg)
+
 
     /**
      * Обрабатываем flash-уведомления, переданные Laravel.
      */
     useEffect(() => {
-        if (flash?.success) {
+        if (msg) {
             toast.add({
-                title: "Успешно",
-                description: `${flash?.success}`,
+                title: msg.title,
             })
         }
+    }, [msg])
 
-        if (flash?.error) {
-            toast.add({
-                title: "Ошибка",
-                description: `${flash?.error}`,
-            })
-        }
-    }, [flash?.success, flash?.error])
 
     return (
         <>
             {children}
 
-            <Toaster />
+            {/* <Toaster /> */}
         </>
     )
 }
