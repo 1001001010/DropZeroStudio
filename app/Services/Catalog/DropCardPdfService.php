@@ -8,34 +8,32 @@ use App\Models\Drop;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Throwable;
 
-/**
- * Сервис формирования PDF-карточек игрушек.
- *
- * Использует данные дропа и сгенерированные секреты,
- * формирует PDF и сохраняет его в приватное хранилище.
- */
 class DropCardPdfService
 {
+    private const WEBSITE_URL = 'https://dropzerostudio.ru/';
+
     /**
      * Формирует и сохраняет PDF-карточки дропа.
      *
-     * @param Drop $drop Дроп с загруженной связью skin.
      * @param array<int, array{
      *     number: int,
      *     code: string,
      *     secret: string
-     * }> $toys Данные игрушек с открытыми секретами.
-     *
-     * @return string Путь к сохранённому PDF-файлу.
-     *
-     * @throws RuntimeException Если PDF не удалось сохранить.
-     * @throws Throwable Если при формировании PDF произошла ошибка.
+     * }> $toys
      */
     public function generateAndStore(Drop $drop, array $toys): string
     {
+        $disk = Storage::disk('local');
+
         $pdfPath = "private/drop-cards/drop-{$drop->id}.pdf";
+
+        $qrPath = sprintf(
+            'private/drop-cards/tmp/qr-%s.svg',
+            bin2hex(random_bytes(8))
+        );
 
         $imagePath = null;
         $previewImage = $drop->skin?->preview_image;
@@ -48,34 +46,47 @@ class DropCardPdfService
         }
 
         try {
+            // Создаём временный SVG-файл QR-кода.
+            $qrCodeSvg = QrCode::format('svg')
+                ->size(300)
+                ->margin(1)
+                ->generate(self::WEBSITE_URL);
+
+            if (!$disk->put($qrPath, $qrCodeSvg)) {
+                throw new RuntimeException(
+                    'Не удалось создать QR-код.'
+                );
+            }
+
             $pdf = Pdf::loadView('pdf.toy-cards', [
                 'toys' => $toys,
                 'editionSize' => $drop->edition_size,
                 'characterName' => $drop->skin?->name,
                 'imagePath' => $imagePath,
+                'qrCodePath' => $disk->path($qrPath),
             ])->setPaper([0, 0, 255.12, 354.33]);
 
-            if (!Storage::disk('local')->put($pdfPath, $pdf->output())) {
+            $output = $pdf->output();
+
+            if (!$disk->put($pdfPath, $output)) {
                 throw new RuntimeException(
-                    'Не удалось сохранить PDF-карточки.',
+                    'Не удалось сохранить PDF-карточки.'
                 );
             }
 
             return $pdfPath;
         } catch (Throwable $exception) {
-            // Удаляем файл, если формирование или сохранение завершилось ошибкой.
-            Storage::disk('local')->delete($pdfPath);
+            $disk->delete($pdfPath);
 
             throw $exception;
+        } finally {
+            // Временный QR больше не нужен после формирования PDF.
+            $disk->delete($qrPath);
         }
     }
 
     /**
      * Удаляет PDF-карточки дропа.
-     *
-     * @param string $path Путь к PDF-файлу в приватном хранилище.
-     *
-     * @return void
      */
     public function delete(string $path): void
     {
