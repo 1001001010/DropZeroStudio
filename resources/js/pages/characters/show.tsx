@@ -236,25 +236,27 @@ export default function CharacterShow({ character }: CharacterPageProps) {
                                         </p>
                                     )}
 
-                                    <div className="mt-12 flex flex-wrap items-center gap-4">
+
+                                    <div className="mt-10 flex flex-col items-start gap-5 sm:mt-12 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                                         {character.drops.length > 0 && (
                                             <a
                                                 href="#drops"
-                                                className="group inline-flex items-center gap-3 rounded-full bg-primary px-7 py-4 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5"
+                                                className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3.5 text-xs font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 sm:w-auto sm:gap-3 sm:px-7 sm:py-4 sm:text-sm"
                                             >
                                                 Смотреть выпуски
 
                                                 <ArrowUpRight
                                                     size={17}
-                                                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                                                    className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                                                 />
                                             </a>
                                         )}
 
-                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                                        <span className="font-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground sm:text-[10px] sm:tracking-widest">
                                             Авторский персонаж
                                         </span>
                                     </div>
+
                                 </Reveal>
                             </div>
 

@@ -46,11 +46,6 @@ import {
 import { Separator } from '@/components/ui/separator'
 import MainLayout from '@/layouts/MainLayout'
 
-/**
- * Единая монохромная палитра аналитики.
- * Оттенки серого используются для визуального разделения данных,
- * без дополнительных цветных акцентов.
- */
 const chartColors = {
     white: '#FFFFFF',
     light: '#D4D4D4',
@@ -107,30 +102,15 @@ const ordersChartConfig = {
 } satisfies ChartConfig
 
 const orderStatuses: Record<string, { label: string }> = {
-    pending: {
-        label: 'Ожидает оплаты',
-    },
-    accepted: {
-        label: 'Принят',
-    },
-    processing: {
-        label: 'В обработке',
-    },
-    shipped: {
-        label: 'Отправлен',
-    },
-    completed: {
-        label: 'Завершён',
-    },
-    cancelled: {
-        label: 'Отменён',
-    },
+    pending: { label: 'Ожидает оплаты' },
+    accepted: { label: 'Принят' },
+    processing: { label: 'В обработке' },
+    shipped: { label: 'Отправлен' },
+    completed: { label: 'Завершён' },
+    cancelled: { label: 'Отменён' },
 }
 
-const pieColors = [
-    chartColors.white,
-    chartColors.dark,
-]
+const pieColors = [chartColors.white, chartColors.dark]
 
 function formatCurrency(value: number | string, currency: string) {
     return new Intl.NumberFormat('ru-RU', {
@@ -154,22 +134,22 @@ function formatDate(value: string | null) {
 }
 
 function getStatus(status: string) {
-    return orderStatuses[status] ?? {
-        label: status,
-    }
+    return orderStatuses[status] ?? { label: status }
 }
 
-/**
- * Индикатор изменения показателя.
- * Используем только белый и серый цвета.
- */
+function truncateLabel(value: string, maxLength: number) {
+    return value.length > maxLength
+        ? `${value.slice(0, maxLength)}…`
+        : value
+}
+
 function ChangeIndicator({ value }: { value: number }) {
     const positive = value >= 0
     const Icon = positive ? ArrowUpRight : ArrowDownRight
 
     return (
         <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-400">
-            <Icon className="size-3.5" />
+            <Icon className="size-3.5 shrink-0" />
             {Math.abs(value).toFixed(1)}%
         </span>
     )
@@ -183,7 +163,7 @@ function SectionHeading({
     description?: string
 }) {
     return (
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
             <h2 className="text-base font-semibold tracking-tight">
                 {title}
             </h2>
@@ -207,7 +187,7 @@ function EmptyState({
     description: string
 }) {
     return (
-        <div className="flex min-h-[220px] flex-col items-center justify-center text-center">
+        <div className="flex min-h-[200px] flex-col items-center justify-center px-4 text-center">
             <Icon className="mb-3 size-8 text-neutral-600" />
 
             <p className="text-sm font-medium text-neutral-300">
@@ -221,6 +201,9 @@ function EmptyState({
     )
 }
 
+const chartContainerClass =
+    'h-[220px] w-full min-w-0 sm:h-[260px] lg:h-[280px]'
+
 export default function AdminDashboard() {
     const {
         stats,
@@ -231,7 +214,6 @@ export default function AdminDashboard() {
         metrics,
     } = usePage<AdminDashboardProps>().props
 
-    // Подготавливаем данные для графиков.
     const revenueData = sales.map((item) => ({
         ...item,
         revenue: Number(item.value) || 0,
@@ -243,11 +225,9 @@ export default function AdminDashboard() {
         revenue: Number(drop.revenue) || 0,
     }))
 
-    // Статистика статусов среди переданных последних заказов.
     const statusData = Object.entries(
         recentOrders.reduce<Record<string, number>>((result, order) => {
             result[order.status] = (result[order.status] ?? 0) + 1
-
             return result
         }, {}),
     ).map(([status, count]) => ({
@@ -256,7 +236,6 @@ export default function AdminDashboard() {
         count,
     }))
 
-    // Соотношение активированных и неактивированных фигурок.
     const toysData = [
         {
             name: 'Активировано',
@@ -268,7 +247,6 @@ export default function AdminDashboard() {
         },
     ].filter((item) => item.value > 0)
 
-    // Данные последних заказов для отдельного графика.
     const ordersData = [...recentOrders]
         .reverse()
         .map((order) => ({
@@ -290,6 +268,11 @@ export default function AdminDashboard() {
     const totalDropsSold = dropsData.reduce(
         (total, drop) => total + drop.sold,
         0,
+    )
+
+    const maxSold = Math.max(
+        ...dropsData.map((item) => item.sold),
+        1,
     )
 
     const dashboardStats = [
@@ -327,16 +310,14 @@ export default function AdminDashboard() {
         <MainLayout>
             <Head title="Обзор" />
 
-            <main className="min-h-screen bg-[#050505] text-white">
+            <main className="min-h-screen min-w-0 overflow-x-hidden bg-[#050505] text-white">
                 <AdminNav />
 
-                <div className="space-y-8 p-6 lg:p-8">
-
-                    {/* Заголовок страницы */}
-                    <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                        <div className="space-y-3">
+                <div className="min-w-0 space-y-8 p-4 sm:p-6 lg:p-8">
+                    <section className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                        <div className="min-w-0 space-y-3">
                             <div>
-                                <h1 className="text-3xl font-semibold tracking-tight">
+                                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                                     Обзор
                                 </h1>
 
@@ -348,7 +329,7 @@ export default function AdminDashboard() {
 
                         <Badge
                             variant="outline"
-                            className="w-fit gap-2 rounded-full border-white/10 bg-white/[0.03] px-3 py-1.5 text-neutral-400"
+                            className="w-fit shrink-0 gap-2 rounded-full border-white/10 bg-white/[0.03] px-3 py-1.5 text-neutral-400"
                         >
                             <span className="size-1.5 rounded-full bg-white" />
                             Панель управления
@@ -356,29 +337,29 @@ export default function AdminDashboard() {
                     </section>
 
                     {/* Основные показатели */}
-                    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         {dashboardStats.map((item) => {
                             const Icon = item.icon
 
                             return (
                                 <Card
                                     key={item.title}
-                                    className="relative overflow-hidden border-white/[0.08] bg-[#0A0A0A] shadow-none"
+                                    className="min-w-0 overflow-hidden border-white/[0.08] bg-[#0A0A0A] shadow-none"
                                 >
-                                    <CardContent className="p-5">
-                                        <div className="flex items-center justify-between">
-                                            <p className="text-sm text-neutral-500">
+                                    <CardContent className="min-w-0 p-4 sm:p-5">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <p className="min-w-0 text-sm text-neutral-500">
                                                 {item.title}
                                             </p>
 
-                                            <Icon className="size-4 text-neutral-400" />
+                                            <Icon className="size-4 shrink-0 text-neutral-400" />
                                         </div>
 
-                                        <p className="mt-6 text-2xl font-semibold tracking-tight">
+                                        <p className="mt-5 break-words text-xl font-semibold tracking-tight sm:text-2xl">
                                             {item.value}
                                         </p>
 
-                                        <div className="mt-2 flex items-center gap-2">
+                                        <div className="mt-2 flex flex-wrap items-center gap-2">
                                             {item.change !== null && (
                                                 <ChangeIndicator value={item.change} />
                                             )}
@@ -394,18 +375,17 @@ export default function AdminDashboard() {
                     </section>
 
                     {/* Статистика фигурок */}
-                    <section className="space-y-4">
+                    <section className="min-w-0 space-y-4">
                         <SectionHeading
                             title="Коллекция"
                             description="Состояние выпущенных фигурок и их активация."
                         />
 
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
-                                <CardContent className="flex items-center gap-4 p-5">
-                                    <Package className="size-5 text-neutral-400" />
-
-                                    <div>
+                        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                                <CardContent className="flex items-center gap-4 p-4 sm:p-5">
+                                    <Package className="size-5 shrink-0 text-neutral-400" />
+                                    <div className="min-w-0">
                                         <p className="text-2xl font-semibold">
                                             {formatNumber(stats.toys.total)}
                                         </p>
@@ -416,11 +396,10 @@ export default function AdminDashboard() {
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
-                                <CardContent className="flex items-center gap-4 p-5">
-                                    <Box className="size-5 text-neutral-300" />
-
-                                    <div>
+                            <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                                <CardContent className="flex items-center gap-4 p-4 sm:p-5">
+                                    <Box className="size-5 shrink-0 text-neutral-300" />
+                                    <div className="min-w-0">
                                         <p className="text-2xl font-semibold">
                                             {formatNumber(stats.toys.activated)}
                                         </p>
@@ -431,11 +410,10 @@ export default function AdminDashboard() {
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
-                                <CardContent className="flex items-center gap-4 p-5">
-                                    <Clock3 className="size-5 text-neutral-500" />
-
-                                    <div>
+                            <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                                <CardContent className="flex items-center gap-4 p-4 sm:p-5">
+                                    <Clock3 className="size-5 shrink-0 text-neutral-500" />
+                                    <div className="min-w-0">
                                         <p className="text-2xl font-semibold">
                                             {formatNumber(stats.toys.notActivated)}
                                         </p>
@@ -446,11 +424,10 @@ export default function AdminDashboard() {
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
-                                <CardContent className="flex items-center gap-4 p-5">
-                                    <Activity className="size-5 text-neutral-300" />
-
-                                    <div>
+                            <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                                <CardContent className="flex items-center gap-4 p-4 sm:p-5">
+                                    <Activity className="size-5 shrink-0 text-neutral-300" />
+                                    <div className="min-w-0">
                                         <p className="text-2xl font-semibold">
                                             {metrics.activationRate}%
                                         </p>
@@ -464,15 +441,14 @@ export default function AdminDashboard() {
                     </section>
 
                     {/* Выручка */}
-                    <section className="grid gap-3 xl:grid-cols-3">
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none xl:col-span-2">
-                            <CardHeader>
-                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                    <div>
+                    <section className="grid min-w-0 gap-3 xl:grid-cols-3">
+                        <Card className="min-w-0 overflow-hidden border-white/[0.08] bg-[#0A0A0A] shadow-none xl:col-span-2">
+                            <CardHeader className="min-w-0">
+                                <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+                                    <div className="min-w-0">
                                         <CardTitle className="text-base font-semibold">
                                             Динамика выручки
                                         </CardTitle>
-
                                         <CardDescription className="mt-1 text-neutral-500">
                                             Оплаченные заказы за последние 7 дней
                                         </CardDescription>
@@ -480,33 +456,32 @@ export default function AdminDashboard() {
 
                                     <Badge
                                         variant="outline"
-                                        className="border-white/10 bg-white/[0.03] text-neutral-400"
+                                        className="shrink-0 border-white/10 bg-white/[0.03] text-neutral-400"
                                     >
                                         7 дней
                                     </Badge>
                                 </div>
 
-                                <div className="pt-4">
-                                    <p className="text-3xl font-semibold tracking-tight">
+                                <div className="min-w-0 pt-4">
+                                    <p className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
                                         {formatCurrency(salesTotal, currency)}
                                     </p>
-
                                     <p className="mt-1 text-xs text-neutral-500">
                                         Выручка за отображаемый период
                                     </p>
                                 </div>
                             </CardHeader>
 
-                            <CardContent>
+                            <CardContent className="min-w-0 overflow-hidden">
                                 {revenueData.length > 0 ? (
                                     <ChartContainer
                                         config={revenueChartConfig}
-                                        className="h-[280px] w-full"
+                                        className={chartContainerClass}
                                     >
                                         <AreaChart
                                             data={revenueData}
                                             margin={{
-                                                left: 8,
+                                                left: 0,
                                                 right: 8,
                                                 top: 12,
                                                 bottom: 0,
@@ -543,16 +518,18 @@ export default function AdminDashboard() {
                                                 dataKey="day"
                                                 axisLine={false}
                                                 tickLine={false}
-                                                tickMargin={10}
-                                                fontSize={11}
+                                                tickMargin={8}
+                                                minTickGap={12}
+                                                fontSize={10}
                                                 stroke="#737373"
                                             />
 
                                             <YAxis
+                                                width={42}
                                                 axisLine={false}
                                                 tickLine={false}
-                                                tickMargin={8}
-                                                fontSize={11}
+                                                tickMargin={4}
+                                                fontSize={10}
                                                 stroke="#737373"
                                                 tickFormatter={(value) =>
                                                     new Intl.NumberFormat('ru-RU', {
@@ -606,24 +583,22 @@ export default function AdminDashboard() {
                         </Card>
 
                         {/* Финансовая сводка */}
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                        <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
                             <CardHeader>
                                 <CardTitle className="text-base">
                                     Финансовые показатели
                                 </CardTitle>
-
                                 <CardDescription className="text-neutral-500">
                                     Сводная информация магазина
                                 </CardDescription>
                             </CardHeader>
 
-                            <CardContent className="space-y-5">
+                            <CardContent className="min-w-0 space-y-5">
                                 <div>
                                     <p className="text-xs text-neutral-500">
                                         Средний чек
                                     </p>
-
-                                    <p className="mt-2 text-2xl font-semibold">
+                                    <p className="mt-2 break-words text-2xl font-semibold">
                                         {formatCurrency(metrics.averageOrder, currency)}
                                     </p>
                                 </div>
@@ -634,11 +609,9 @@ export default function AdminDashboard() {
                                     <p className="text-xs text-neutral-500">
                                         Выручка за месяц
                                     </p>
-
                                     <p className="mt-2 text-xl font-semibold">
                                         {formatCurrency(stats.revenue.month, currency)}
                                     </p>
-
                                     <div className="mt-2">
                                         <ChangeIndicator value={stats.revenue.change} />
                                     </div>
@@ -650,11 +623,9 @@ export default function AdminDashboard() {
                                     <p className="text-xs text-neutral-500">
                                         Всего заказов
                                     </p>
-
                                     <p className="mt-2 text-xl font-semibold">
                                         {formatNumber(stats.orders.total)}
                                     </p>
-
                                     <p className="mt-1 text-xs text-neutral-500">
                                         {formatNumber(stats.orders.month)} за текущий месяц
                                     </p>
@@ -663,11 +634,10 @@ export default function AdminDashboard() {
                                 <Separator className="bg-white/[0.08]" />
 
                                 <div>
-                                    <div className="flex items-center justify-between">
+                                    <div className="flex items-center justify-between gap-3">
                                         <p className="text-xs text-neutral-500">
                                             Активация фигурок
                                         </p>
-
                                         <span className="text-sm font-semibold">
                                             {metrics.activationRate}%
                                         </span>
@@ -690,38 +660,36 @@ export default function AdminDashboard() {
                     </section>
 
                     {/* Аналитика дропов */}
-                    <section className="space-y-4">
+                    <section className="min-w-0 space-y-4">
                         <SectionHeading
                             title="Аналитика дропов"
                             description="Сравнение продаж и выручки по коллекциям."
                         />
 
-                        <div className="grid gap-3 xl:grid-cols-2">
-
+                        <div className="grid min-w-0 gap-3 xl:grid-cols-2">
                             {/* Выручка по дропам */}
-                            <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                            <Card className="min-w-0 overflow-hidden border-white/[0.08] bg-[#0A0A0A] shadow-none">
                                 <CardHeader>
                                     <CardTitle className="text-base">
                                         Выручка по дропам
                                     </CardTitle>
-
                                     <CardDescription className="text-neutral-500">
                                         Топ-5 коллекций по выручке
                                     </CardDescription>
                                 </CardHeader>
 
-                                <CardContent>
+                                <CardContent className="min-w-0 overflow-hidden">
                                     {dropsData.length > 0 ? (
                                         <ChartContainer
                                             config={dropsRevenueChartConfig}
-                                            className="h-[280px] w-full"
+                                            className={chartContainerClass}
                                         >
                                             <BarChart
                                                 data={dropsData}
                                                 layout="vertical"
                                                 margin={{
                                                     left: 0,
-                                                    right: 12,
+                                                    right: 8,
                                                     top: 4,
                                                     bottom: 4,
                                                 }}
@@ -742,13 +710,11 @@ export default function AdminDashboard() {
                                                     dataKey="name"
                                                     axisLine={false}
                                                     tickLine={false}
-                                                    width={110}
-                                                    fontSize={11}
+                                                    width={78}
+                                                    fontSize={10}
                                                     stroke="#737373"
                                                     tickFormatter={(value) =>
-                                                        String(value).length > 17
-                                                            ? `${String(value).slice(0, 17)}…`
-                                                            : String(value)
+                                                        truncateLabel(String(value), 11)
                                                     }
                                                 />
 
@@ -774,7 +740,7 @@ export default function AdminDashboard() {
                                                     dataKey="revenue"
                                                     fill="#FFFFFF"
                                                     radius={[0, 4, 4, 0]}
-                                                    barSize={24}
+                                                    barSize={22}
                                                 />
                                             </BarChart>
                                         </ChartContainer>
@@ -789,28 +755,27 @@ export default function AdminDashboard() {
                             </Card>
 
                             {/* Количество продаж по дропам */}
-                            <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                            <Card className="min-w-0 overflow-hidden border-white/[0.08] bg-[#0A0A0A] shadow-none">
                                 <CardHeader>
                                     <CardTitle className="text-base">
                                         Продажи по дропам
                                     </CardTitle>
-
                                     <CardDescription className="text-neutral-500">
                                         Количество проданных фигурок
                                     </CardDescription>
                                 </CardHeader>
 
-                                <CardContent>
+                                <CardContent className="min-w-0 overflow-hidden">
                                     {dropsData.length > 0 ? (
                                         <ChartContainer
                                             config={dropsSoldChartConfig}
-                                            className="h-[280px] w-full"
+                                            className={chartContainerClass}
                                         >
                                             <BarChart
                                                 data={dropsData}
                                                 margin={{
-                                                    left: -18,
-                                                    right: 8,
+                                                    left: -24,
+                                                    right: 4,
                                                     top: 12,
                                                     bottom: 0,
                                                 }}
@@ -825,21 +790,22 @@ export default function AdminDashboard() {
                                                     dataKey="name"
                                                     axisLine={false}
                                                     tickLine={false}
-                                                    tickMargin={10}
-                                                    fontSize={10}
+                                                    tickMargin={8}
+                                                    minTickGap={10}
+                                                    interval="preserveStartEnd"
+                                                    fontSize={9}
                                                     stroke="#737373"
                                                     tickFormatter={(value) =>
-                                                        String(value).length > 10
-                                                            ? `${String(value).slice(0, 10)}…`
-                                                            : String(value)
+                                                        truncateLabel(String(value), 7)
                                                     }
                                                 />
 
                                                 <YAxis
+                                                    width={30}
                                                     allowDecimals={false}
                                                     axisLine={false}
                                                     tickLine={false}
-                                                    fontSize={11}
+                                                    fontSize={10}
                                                     stroke="#737373"
                                                 />
 
@@ -852,7 +818,7 @@ export default function AdminDashboard() {
                                                     dataKey="sold"
                                                     fill="#FFFFFF"
                                                     radius={[4, 4, 0, 0]}
-                                                    barSize={32}
+                                                    barSize={26}
                                                 />
                                             </BarChart>
                                         </ChartContainer>
@@ -868,64 +834,55 @@ export default function AdminDashboard() {
                         </div>
 
                         {/* Таблица популярных дропов */}
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                        <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
                             <CardHeader>
                                 <CardTitle className="text-base">
                                     Рейтинг коллекций
                                 </CardTitle>
-
                                 <CardDescription className="text-neutral-500">
                                     Сводная статистика по популярным дропам
                                 </CardDescription>
                             </CardHeader>
 
-                            <CardContent>
+                            <CardContent className="min-w-0">
                                 {dropsData.length > 0 ? (
-                                    <div className="space-y-4">
-                                        {dropsData.map((drop, index) => {
-                                            const maxSold = Math.max(
-                                                ...dropsData.map((item) => item.sold),
-                                                1,
-                                            )
+                                    <div className="min-w-0 space-y-4">
+                                        {dropsData.map((drop, index) => (
+                                            <div
+                                                key={`${drop.name}-${index}`}
+                                                className="min-w-0 space-y-2"
+                                            >
+                                                <div className="flex min-w-0 items-center justify-between gap-3">
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-white/10 text-xs text-neutral-400">
+                                                            {index + 1}
+                                                        </span>
 
-                                            return (
-                                                <div
-                                                    key={`${drop.name}-${index}`}
-                                                    className="space-y-2"
-                                                >
-                                                    <div className="flex items-center justify-between gap-4">
-                                                        <div className="flex min-w-0 items-center gap-3">
-                                                            <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-white/10 text-xs text-neutral-400">
-                                                                {index + 1}
-                                                            </span>
-
-                                                            <div className="min-w-0">
-                                                                <p className="truncate text-sm font-medium">
-                                                                    {drop.name}
-                                                                </p>
-
-                                                                <p className="text-xs text-neutral-500">
-                                                                    Продано: {formatNumber(drop.sold)}
-                                                                </p>
-                                                            </div>
+                                                        <div className="min-w-0">
+                                                            <p className="truncate text-sm font-medium">
+                                                                {drop.name}
+                                                            </p>
+                                                            <p className="text-xs text-neutral-500">
+                                                                Продано: {formatNumber(drop.sold)}
+                                                            </p>
                                                         </div>
-
-                                                        <p className="shrink-0 text-sm font-semibold">
-                                                            {formatCurrency(drop.revenue, currency)}
-                                                        </p>
                                                     </div>
 
-                                                    <div className="h-1 overflow-hidden rounded-full bg-white/[0.07]">
-                                                        <div
-                                                            className="h-full rounded-full bg-white"
-                                                            style={{
-                                                                width: `${(drop.sold / maxSold) * 100}%`,
-                                                            }}
-                                                        />
-                                                    </div>
+                                                    <p className="shrink-0 text-right text-xs font-semibold sm:text-sm">
+                                                        {formatCurrency(drop.revenue, currency)}
+                                                    </p>
                                                 </div>
-                                            )
-                                        })}
+
+                                                <div className="h-1 overflow-hidden rounded-full bg-white/[0.07]">
+                                                    <div
+                                                        className="h-full rounded-full bg-white"
+                                                        style={{
+                                                            width: `${(drop.sold / maxSold) * 100}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
                                 ) : (
                                     <EmptyState
@@ -939,32 +896,30 @@ export default function AdminDashboard() {
                     </section>
 
                     {/* Статистика фигурок и заказов */}
-                    <section className="space-y-4">
+                    <section className="min-w-0 space-y-4">
                         <SectionHeading
                             title="Распределение"
                             description="Состав коллекции и состояние заказов."
                         />
 
-                        <div className="grid gap-3 xl:grid-cols-2">
-
+                        <div className="grid min-w-0 gap-3 xl:grid-cols-2">
                             {/* Активация фигурок */}
-                            <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                            <Card className="min-w-0 overflow-hidden border-white/[0.08] bg-[#0A0A0A] shadow-none">
                                 <CardHeader>
                                     <CardTitle className="text-base">
                                         Активация фигурок
                                     </CardTitle>
-
                                     <CardDescription className="text-neutral-500">
                                         Доля активированных фигурок от общего количества
                                     </CardDescription>
                                 </CardHeader>
 
-                                <CardContent>
+                                <CardContent className="min-w-0">
                                     {toysData.length > 0 ? (
-                                        <div className="grid items-center gap-4 sm:grid-cols-2">
+                                        <div className="grid min-w-0 grid-cols-1 items-center gap-4 sm:grid-cols-2">
                                             <ChartContainer
                                                 config={toysChartConfig}
-                                                className="mx-auto h-[220px] w-full max-w-[260px]"
+                                                className="mx-auto h-[190px] w-full min-w-0 max-w-[240px] sm:h-[220px]"
                                             >
                                                 <PieChart>
                                                     <ChartTooltip
@@ -975,8 +930,8 @@ export default function AdminDashboard() {
                                                         data={toysData}
                                                         dataKey="value"
                                                         nameKey="name"
-                                                        innerRadius={62}
-                                                        outerRadius={88}
+                                                        innerRadius="58%"
+                                                        outerRadius="82%"
                                                         paddingAngle={3}
                                                         stroke="none"
                                                     >
@@ -990,26 +945,25 @@ export default function AdminDashboard() {
                                                 </PieChart>
                                             </ChartContainer>
 
-                                            <div className="space-y-5">
+                                            <div className="min-w-0 space-y-4">
                                                 {toysData.map((item, index) => (
                                                     <div
                                                         key={item.name}
                                                         className="flex items-center justify-between gap-3"
                                                     >
-                                                        <div className="flex items-center gap-2">
+                                                        <div className="flex min-w-0 items-center gap-2">
                                                             <span
-                                                                className="size-2.5 rounded-sm"
+                                                                className="size-2.5 shrink-0 rounded-sm"
                                                                 style={{
                                                                     backgroundColor: pieColors[index],
                                                                 }}
                                                             />
-
                                                             <span className="text-sm text-neutral-400">
                                                                 {item.name}
                                                             </span>
                                                         </div>
 
-                                                        <span className="text-sm font-semibold">
+                                                        <span className="shrink-0 text-sm font-semibold">
                                                             {formatNumber(item.value)}
                                                         </span>
                                                     </div>
@@ -1021,7 +975,6 @@ export default function AdminDashboard() {
                                                     <p className="text-xs text-neutral-500">
                                                         Всего фигурок
                                                     </p>
-
                                                     <p className="mt-1 text-2xl font-semibold">
                                                         {formatNumber(stats.toys.total)}
                                                     </p>
@@ -1039,29 +992,28 @@ export default function AdminDashboard() {
                             </Card>
 
                             {/* Статусы заказов */}
-                            <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                            <Card className="min-w-0 overflow-hidden border-white/[0.08] bg-[#0A0A0A] shadow-none">
                                 <CardHeader>
                                     <CardTitle className="text-base">
                                         Статусы заказов
                                     </CardTitle>
-
                                     <CardDescription className="text-neutral-500">
                                         Распределение последних {totalRecentOrders} заказов
                                     </CardDescription>
                                 </CardHeader>
 
-                                <CardContent>
+                                <CardContent className="min-w-0">
                                     {statusData.length > 0 ? (
-                                        <div className="space-y-5">
+                                        <div className="min-w-0 space-y-5">
                                             <ChartContainer
                                                 config={statusChartConfig}
-                                                className="h-[220px] w-full"
+                                                className="h-[210px] w-full min-w-0 sm:h-[240px]"
                                             >
                                                 <BarChart
                                                     data={statusData}
                                                     margin={{
-                                                        left: -18,
-                                                        right: 8,
+                                                        left: -24,
+                                                        right: 4,
                                                         top: 12,
                                                         bottom: 0,
                                                     }}
@@ -1076,21 +1028,22 @@ export default function AdminDashboard() {
                                                         dataKey="name"
                                                         axisLine={false}
                                                         tickLine={false}
-                                                        tickMargin={10}
-                                                        fontSize={10}
+                                                        tickMargin={8}
+                                                        minTickGap={8}
+                                                        interval="preserveStartEnd"
+                                                        fontSize={9}
                                                         stroke="#737373"
                                                         tickFormatter={(value) =>
-                                                            String(value).length > 11
-                                                                ? `${String(value).slice(0, 11)}…`
-                                                                : String(value)
+                                                            truncateLabel(String(value), 7)
                                                         }
                                                     />
 
                                                     <YAxis
+                                                        width={30}
                                                         allowDecimals={false}
                                                         axisLine={false}
                                                         tickLine={false}
-                                                        fontSize={11}
+                                                        fontSize={10}
                                                         stroke="#737373"
                                                     />
 
@@ -1103,7 +1056,7 @@ export default function AdminDashboard() {
                                                         dataKey="count"
                                                         fill="#FFFFFF"
                                                         radius={[4, 4, 0, 0]}
-                                                        barSize={30}
+                                                        barSize={26}
                                                     />
                                                 </BarChart>
                                             </ChartContainer>
@@ -1119,7 +1072,6 @@ export default function AdminDashboard() {
                                                         <span className="text-sm text-neutral-400">
                                                             {item.name}
                                                         </span>
-
                                                         <span className="text-sm font-semibold">
                                                             {item.count}
                                                         </span>
@@ -1140,29 +1092,28 @@ export default function AdminDashboard() {
                     </section>
 
                     {/* Суммы последних заказов */}
-                    <section>
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                    <section className="min-w-0">
+                        <Card className="min-w-0 overflow-hidden border-white/[0.08] bg-[#0A0A0A] shadow-none">
                             <CardHeader>
                                 <CardTitle className="text-base">
                                     Суммы последних заказов
                                 </CardTitle>
-
                                 <CardDescription className="text-neutral-500">
                                     Сравнение стоимости последних {ordersData.length} заказов
                                 </CardDescription>
                             </CardHeader>
 
-                            <CardContent>
+                            <CardContent className="min-w-0 overflow-hidden">
                                 {ordersData.length > 0 ? (
                                     <ChartContainer
                                         config={ordersChartConfig}
-                                        className="h-[260px] w-full"
+                                        className="h-[220px] w-full min-w-0 sm:h-[260px] lg:h-[280px]"
                                     >
                                         <BarChart
                                             data={ordersData}
                                             margin={{
-                                                left: 8,
-                                                right: 8,
+                                                left: 0,
+                                                right: 4,
                                                 top: 12,
                                                 bottom: 0,
                                             }}
@@ -1177,21 +1128,22 @@ export default function AdminDashboard() {
                                                 dataKey="number"
                                                 axisLine={false}
                                                 tickLine={false}
-                                                tickMargin={10}
-                                                fontSize={10}
+                                                tickMargin={8}
+                                                minTickGap={12}
+                                                interval="preserveStartEnd"
+                                                fontSize={9}
                                                 stroke="#737373"
                                                 tickFormatter={(value) =>
-                                                    String(value).length > 10
-                                                        ? `${String(value).slice(0, 10)}…`
-                                                        : String(value)
+                                                    truncateLabel(String(value), 7)
                                                 }
                                             />
 
                                             <YAxis
+                                                width={42}
                                                 axisLine={false}
                                                 tickLine={false}
-                                                tickMargin={8}
-                                                fontSize={11}
+                                                tickMargin={4}
+                                                fontSize={10}
                                                 stroke="#737373"
                                                 tickFormatter={(value) =>
                                                     new Intl.NumberFormat('ru-RU', {
@@ -1222,7 +1174,7 @@ export default function AdminDashboard() {
                                                 dataKey="total"
                                                 fill="#FFFFFF"
                                                 radius={[4, 4, 0, 0]}
-                                                barSize={32}
+                                                barSize={28}
                                             />
                                         </BarChart>
                                     </ChartContainer>
@@ -1238,15 +1190,14 @@ export default function AdminDashboard() {
                     </section>
 
                     {/* Последние заказы */}
-                    <section>
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                    <section className="min-w-0">
+                        <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
                             <CardHeader>
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <div>
+                                <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+                                    <div className="min-w-0">
                                         <CardTitle className="text-base">
                                             Последние заказы
                                         </CardTitle>
-
                                         <CardDescription className="mt-1 text-neutral-500">
                                             Последние операции в магазине
                                         </CardDescription>
@@ -1254,30 +1205,30 @@ export default function AdminDashboard() {
 
                                     <Badge
                                         variant="outline"
-                                        className="border-white/10 bg-white/[0.03] text-neutral-400"
+                                        className="shrink-0 border-white/10 bg-white/[0.03] text-neutral-400"
                                     >
                                         {recentOrders.length} заказов
                                     </Badge>
                                 </div>
                             </CardHeader>
 
-                            <CardContent>
+                            <CardContent className="min-w-0">
                                 {recentOrders.length > 0 ? (
-                                    <div className="space-y-4">
+                                    <div className="min-w-0 space-y-4">
                                         {recentOrders.map((order, index) => {
                                             const status = getStatus(order.status)
 
                                             return (
-                                                <div key={order.id}>
-                                                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                                <div key={order.id} className="min-w-0">
+                                                    <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                                         <div className="flex min-w-0 items-start gap-3">
                                                             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03]">
                                                                 <ShoppingBag className="size-4 text-neutral-400" />
                                                             </div>
 
-                                                            <div className="min-w-0 space-y-1">
+                                                            <div className="min-w-0 flex-1 space-y-1">
                                                                 <div className="flex flex-wrap items-center gap-2">
-                                                                    <span className="font-medium">
+                                                                    <span className="break-all font-medium">
                                                                         {order.number}
                                                                     </span>
 
@@ -1293,7 +1244,7 @@ export default function AdminDashboard() {
                                                                     {order.customer_name}
                                                                 </p>
 
-                                                                <p className="truncate text-xs text-neutral-500">
+                                                                <p className="line-clamp-2 text-xs text-neutral-500">
                                                                     {order.items
                                                                         .map(
                                                                             (item) =>
@@ -1305,7 +1256,7 @@ export default function AdminDashboard() {
                                                             </div>
                                                         </div>
 
-                                                        <div className="shrink-0 sm:text-right">
+                                                        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/[0.06] pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
                                                             <p className="font-semibold">
                                                                 {formatCurrency(
                                                                     order.total,
@@ -1313,7 +1264,7 @@ export default function AdminDashboard() {
                                                                 )}
                                                             </p>
 
-                                                            <p className="mt-1 text-xs text-neutral-500">
+                                                            <p className="text-xs text-neutral-500 sm:mt-1">
                                                                 {order.paid_at
                                                                     ? `Оплачен ${formatDate(order.paid_at)}`
                                                                     : `Создан ${formatDate(order.created_at)}`}
@@ -1340,16 +1291,14 @@ export default function AdminDashboard() {
                     </section>
 
                     {/* Итоговая сводка */}
-                    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
-                            <CardContent className="p-5">
+                    <section className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                            <CardContent className="min-w-0 p-4 sm:p-5">
                                 <p className="text-xs text-neutral-500">
                                     Оплачено среди последних заказов
                                 </p>
-
                                 <p className="mt-2 text-2xl font-semibold">
                                     {formatNumber(paidRecentOrders)}
-
                                     <span className="ml-2 text-sm font-normal text-neutral-500">
                                         / {formatNumber(totalRecentOrders)}
                                     </span>
@@ -1357,36 +1306,33 @@ export default function AdminDashboard() {
                             </CardContent>
                         </Card>
 
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
-                            <CardContent className="p-5">
+                        <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                            <CardContent className="min-w-0 p-4 sm:p-5">
                                 <p className="text-xs text-neutral-500">
                                     Продано фигурок в топ-дропах
                                 </p>
-
                                 <p className="mt-2 text-2xl font-semibold">
                                     {formatNumber(totalDropsSold)}
                                 </p>
                             </CardContent>
                         </Card>
 
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
-                            <CardContent className="p-5">
+                        <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                            <CardContent className="min-w-0 p-4 sm:p-5">
                                 <p className="text-xs text-neutral-500">
                                     Средний чек
                                 </p>
-
-                                <p className="mt-2 text-2xl font-semibold">
+                                <p className="mt-2 break-words text-2xl font-semibold">
                                     {formatCurrency(metrics.averageOrder, currency)}
                                 </p>
                             </CardContent>
                         </Card>
 
-                        <Card className="border-white/[0.08] bg-[#0A0A0A] shadow-none">
-                            <CardContent className="p-5">
+                        <Card className="min-w-0 border-white/[0.08] bg-[#0A0A0A] shadow-none">
+                            <CardContent className="min-w-0 p-4 sm:p-5">
                                 <p className="text-xs text-neutral-500">
                                     Пользователей зарегистрировано
                                 </p>
-
                                 <p className="mt-2 text-2xl font-semibold">
                                     {formatNumber(stats.users.total)}
                                 </p>

@@ -20,7 +20,6 @@ interface MainLayoutProps {
  */
 export default function MainLayout({ children }: MainLayoutProps) {
     const { msg } = usePage<MainLayoutPageProps>().props
-    console.log('msg', msg)
 
 
     /**

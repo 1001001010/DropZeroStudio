@@ -84,8 +84,8 @@ export function ToyRow({
                 </div>
             </TableCell>
 
-            <TableCell>
-                <code className="rounded-md border bg-muted/40 px-2 py-1 text-xs font-medium">
+            <TableCell className="whitespace-nowrap">
+                <code className="inline-block whitespace-nowrap rounded-md border bg-muted/40 px-2 py-1 text-xs font-medium">
                     {toy.code}
                 </code>
             </TableCell>
@@ -114,9 +114,9 @@ export function ToyRow({
                 )}
             </TableCell>
 
-            <TableCell>
+            <TableCell className="whitespace-nowrap">
                 {deletedView ? (
-                    <span className="inline-flex rounded-md bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">
+                    <span className="inline-flex whitespace-nowrap rounded-md bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">
                         Удалена
                     </span>
                 ) : (

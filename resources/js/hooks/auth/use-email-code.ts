@@ -1,5 +1,6 @@
 
 import {
+    useCallback,
     useEffect,
     useRef,
     useState,
@@ -27,127 +28,127 @@ export function useEmailCode({ enabled }: UseEmailCodeOptions) {
 
     const inputRefs = useRef<(HTMLInputElement | null)[]>([])
 
-    // Собираем шесть цифр в одну строку для отправки на сервер.
     const codeValue = code.join('')
-
     const isComplete = code.every(Boolean)
 
-    // Форматируем оставшееся время в MM:SS.
     const formattedTime = `${Math.floor(seconds / 60)
         .toString()
         .padStart(2, '0')}:${(seconds % 60)
             .toString()
             .padStart(2, '0')}`
 
-    /**
-     * Сохраняет ссылку на поле ввода по его индексу.
-     */
-    function setInputRef(
-        index: number,
-        element: HTMLInputElement | null,
-    ) {
-        inputRefs.current[index] = element
-    }
+    const setInputRef = useCallback(
+        (index: number, element: HTMLInputElement | null) => {
+            inputRefs.current[index] = element
+        },
+        [],
+    )
 
-    /**
-     * Переводит фокус на указанное поле.
-     */
-    function focusInput(index: number) {
+    const focusInput = useCallback((index: number) => {
         inputRefs.current[index]?.focus()
-    }
+    }, [])
 
     /**
-     * Очищает код и перезапускает пятиминутный таймер.
+     * Очищает введённый код и запускает новый
+     * пятиминутный период действия.
      */
-    function resetCode() {
+    const resetCode = useCallback(() => {
         setCode([...EMPTY_CODE])
         setSeconds(INITIAL_SECONDS)
-    }
+    }, [])
 
     /**
-     * Повторно запускает таймер после отправки нового кода.
+     * Завершает текущий период действия кода.
+     * Используется, когда сервер сообщил, что код удалён
+     * или попытки подтверждения исчерпаны.
      */
-    function restartTimer() {
+    const expireCode = useCallback(() => {
+        setCode([...EMPTY_CODE])
+        setSeconds(0)
+    }, [])
+
+    /**
+     * Перезапускает только таймер.
+     */
+    const restartTimer = useCallback(() => {
         setSeconds(INITIAL_SECONDS)
-    }
+    }, [])
 
-    /**
-     * Обрабатывает ввод одной цифры и переводит фокус дальше.
-     */
-    function handleChange(index: number, value: string) {
-        const digit = value.replace(/\D/g, '').slice(-1)
+    const handleChange = useCallback(
+        (index: number, value: string) => {
+            const digit = value.replace(/\D/g, '').slice(-1)
 
-        setCode((current) => {
-            const next = [...current] as EmailVerificationCode
+            setCode((current) => {
+                const next = [...current] as EmailVerificationCode
 
-            next[index] = digit
+                next[index] = digit
 
-            return next
-        })
+                return next
+            })
 
-        if (digit && index < CODE_LENGTH - 1) {
-            focusInput(index + 1)
-        }
-    }
+            if (digit && index < CODE_LENGTH - 1) {
+                focusInput(index + 1)
+            }
+        },
+        [focusInput],
+    )
 
-    /**
-     * Обрабатывает навигацию между полями клавиатурой.
-     */
-    function handleKeyDown(
-        event: KeyboardEvent<HTMLInputElement>,
-        index: number,
-    ) {
-        if (event.key === 'ArrowLeft' && index > 0) {
+    const handleKeyDown = useCallback(
+        (
+            event: KeyboardEvent<HTMLInputElement>,
+            index: number,
+        ) => {
+            if (event.key === 'ArrowLeft' && index > 0) {
+                event.preventDefault()
+                focusInput(index - 1)
+                return
+            }
+
+            if (event.key === 'ArrowRight' && index < CODE_LENGTH - 1) {
+                event.preventDefault()
+                focusInput(index + 1)
+                return
+            }
+
+            if (
+                event.key === 'Backspace' &&
+                !event.currentTarget.value &&
+                index > 0
+            ) {
+                event.preventDefault()
+                focusInput(index - 1)
+            }
+        },
+        [focusInput],
+    )
+
+    const handlePaste = useCallback(
+        (event: ClipboardEvent<HTMLInputElement>) => {
             event.preventDefault()
-            focusInput(index - 1)
-            return
-        }
 
-        if (event.key === 'ArrowRight' && index < CODE_LENGTH - 1) {
-            event.preventDefault()
-            focusInput(index + 1)
-            return
-        }
+            const digits = event.clipboardData
+                .getData('text')
+                .replace(/\D/g, '')
+                .slice(0, CODE_LENGTH)
 
-        // Если поле пустое, Backspace возвращает фокус назад.
-        if (
-            event.key === 'Backspace' &&
-            !event.currentTarget.value &&
-            index > 0
-        ) {
-            event.preventDefault()
-            focusInput(index - 1)
-        }
-    }
+            if (!digits) {
+                return
+            }
 
-    /**
-     * Позволяет вставить сразу весь шестизначный код.
-     */
-    function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
-        event.preventDefault()
+            const next = [...EMPTY_CODE] as EmailVerificationCode
 
-        const digits = event.clipboardData
-            .getData('text')
-            .replace(/\D/g, '')
-            .slice(0, CODE_LENGTH)
+            digits.split('').forEach((digit, index) => {
+                next[index] = digit
+            })
 
-        if (!digits) {
-            return
-        }
+            setCode(next)
 
-        const next = [...EMPTY_CODE] as EmailVerificationCode
+            focusInput(Math.min(digits.length, CODE_LENGTH - 1))
+        },
+        [focusInput],
+    )
 
-        digits.split('').forEach((digit, index) => {
-            next[index] = digit
-        })
-
-        setCode(next)
-
-        // После вставки переводим фокус на последнее заполненное поле.
-        focusInput(Math.min(digits.length, CODE_LENGTH - 1))
-    }
-
-    // Запускаем обратный отсчёт только на активном шаге подтверждения.
+    // Обратный отсчёт активен только на открытом шаге подтверждения.
     useEffect(() => {
         if (!enabled || seconds <= 0) {
             return
@@ -160,9 +161,9 @@ export function useEmailCode({ enabled }: UseEmailCodeOptions) {
         return () => {
             window.clearInterval(timer)
         }
-    }, [enabled, seconds])
+    }, [enabled, seconds > 0])
 
-    // Автоматически фокусируем первое поле при открытии шага.
+    // Фокусируем первое поле при открытии шага подтверждения.
     useEffect(() => {
         if (!enabled) {
             return
@@ -175,7 +176,7 @@ export function useEmailCode({ enabled }: UseEmailCodeOptions) {
         return () => {
             window.clearTimeout(timer)
         }
-    }, [enabled])
+    }, [enabled, focusInput])
 
     return {
         code,
@@ -188,6 +189,7 @@ export function useEmailCode({ enabled }: UseEmailCodeOptions) {
         handleKeyDown,
         handlePaste,
         resetCode,
+        expireCode,
         restartTimer,
     }
 }

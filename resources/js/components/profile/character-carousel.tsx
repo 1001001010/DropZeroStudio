@@ -163,7 +163,10 @@ export function CharacterCarousel({
                                     {toys.map((toy) => (
                                         <CarouselItem
                                             key={toy.id}
-                                            className={`${toys.length <= 2 ? 'basis-full' : 'basis-1/2'} pl-4`}
+                                            className={`${toys.length <= 1
+                                                ? 'basis-full'
+                                                : 'basis-full md:basis-1/2'
+                                                } pl-4`}
                                         >
                                             <div className="mx-auto h-75 w-full md:h-125">
                                                 <Suspense

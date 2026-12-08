@@ -338,7 +338,6 @@ export function OrdersTable({ orders }: OrdersTableProps) {
 
 /** Отдельная строка таблицы заказов. */
 function OrderRow({ order }: { order: Order }) {
-    console.log(order)
     const orderStatus = ORDER_STATUS_CONFIG[order.status]
 
     const paymentStatus =

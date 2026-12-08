@@ -136,6 +136,20 @@ class AuthenticatedSessionController extends Controller
         );
     }
 
+    public function resendCode(Request $request): JsonResponse
+    {
+        $result = $this->toyRegistrationService->resendCode(
+            $request->validate([
+                'toy_code' => ['required', 'string'],
+                'email' => ['nullable', 'email'],
+            ])
+        );
+
+        return response()->json(
+            $result,
+            $result['status'] ?? 200
+        );
+    }
 
     /**
      * Отправка кода для входа по активированной игрушке.

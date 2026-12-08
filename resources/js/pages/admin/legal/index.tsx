@@ -71,19 +71,16 @@ export default function Index({
     documents,
     selectedDocument,
 }: Props) {
-    // Выбранный документ.
     const [activeDocumentId, setActiveDocumentId] = useState<number | null>(
         selectedDocument?.id ?? documents[0]?.id ?? null,
     )
 
-    // Открытая редакция выбранного документа.
     const [activeVersionId, setActiveVersionId] = useState<number | null>(
         selectedDocument?.versions?.find(
             (version) => version.status === 'draft',
         )?.id ?? selectedDocument?.current_version?.id ?? null,
     )
 
-    // Активная вкладка редактора.
     const [editorTab, setEditorTab] = useState<EditorTab>('edit')
 
     const activeDocument =
@@ -101,7 +98,6 @@ export default function Index({
 
     const currentVersion = activeDocument?.current_version ?? null
 
-    // Форма содержимого документа.
     const {
         data,
         setData,
@@ -117,8 +113,7 @@ export default function Index({
         activeVersion !== null &&
         data.content !== activeVersion.content
 
-    // Переключение документа.
-    // Открываем его черновик или текущую опубликованную редакцию.
+    // Синхронизация редактора при переключении документа.
     useEffect(() => {
         if (!activeDocument) {
             setActiveVersionId(null)
@@ -138,12 +133,11 @@ export default function Index({
         setEditorTab('edit')
     }, [activeDocumentId])
 
-    // Иконка текущего документа.
     const Icon = activeDocument
         ? documentIcons[activeDocument.slug] ?? FileText
         : FileText
 
-    // Переключение документа с проверкой несохранённых изменений.
+    // Переключение документа.
     const selectDocument = (document: LegalDocument) => {
         if (document.id === activeDocumentId) return
 
@@ -251,7 +245,6 @@ export default function Index({
                 preserveScroll: true,
 
                 onSuccess: () => {
-                    // Обновляем только список документов.
                     router.reload({
                         only: ['documents'],
 
@@ -270,7 +263,6 @@ export default function Index({
 
                             if (!draft) return
 
-                            // Открываем только что созданный черновик.
                             setActiveDocumentId(documentId)
                             setActiveVersionId(draft.id)
                             setData('content', draft.content)
@@ -282,270 +274,275 @@ export default function Index({
         )
     }
 
-    // Если документов нет.
     if (!activeDocument) {
         return (
-            <>
-                <MainLayout>
-                    <AdminNav />
-                    <Head title="Юридические документы" />
-
-                    <div className="p-6">
-                        <p className="text-sm text-muted-foreground">
-                            Юридические документы не найдены.
-                        </p>
-                    </div>
-                </MainLayout>
-            </>
-        )
-    }
-
-    return (
-        <>
             <MainLayout>
                 <AdminNav />
                 <Head title="Юридические документы" />
 
-                <div className="space-y-6 p-6">
-                    {/* Заголовок */}
-                    <div className="flex flex-col gap-2">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <span>Главная</span>
-                            <ChevronRight className="size-4" />
-                            <span className="text-foreground">
-                                Юридические документы
-                            </span>
-                        </div>
+                <div className="p-4 sm:p-6">
+                    <p className="text-sm text-muted-foreground">
+                        Юридические документы не найдены.
+                    </p>
+                </div>
+            </MainLayout>
+        )
+    }
 
-                        <div>
-                            <h1 className="text-2xl font-semibold tracking-tight">
-                                Юридические документы
-                            </h1>
+    return (
+        <MainLayout>
+            <AdminNav />
+            <Head title="Юридические документы" />
 
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                Управление содержимым, редакциями и публикацией документов.
-                            </p>
-                        </div>
+            <div className="min-w-0 space-y-5 p-3 sm:space-y-6 sm:p-6 lg:p-8">
+                {/* Заголовок */}
+                <div className="min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+                        <span>Главная</span>
+                        <ChevronRight className="size-3.5 shrink-0" />
+                        <span className="text-foreground">
+                            Юридические документы
+                        </span>
                     </div>
 
-                    {/* Основная область */}
-                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
-                        {/* Список документов */}
-                        <Card className="h-fit">
-                            <CardHeader className="pb-3">
-                                <CardTitle className="text-base">
-                                    Документы
-                                </CardTitle>
+                    <div>
+                        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+                            Юридические документы
+                        </h1>
 
-                                <p className="text-sm text-muted-foreground">
-                                    Выберите документ для редактирования.
-                                </p>
-                            </CardHeader>
+                        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+                            Управление содержимым, редакциями и публикацией документов.
+                        </p>
+                    </div>
+                </div>
 
-                            <CardContent className="space-y-1">
-                                {documents.map((document) => {
-                                    const DocumentIcon =
-                                        documentIcons[document.slug] ?? FileText
+                {/* Основная область */}
+                <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[260px_minmax(0,1fr)] xl:gap-6">
+                    {/* Список документов */}
+                    <Card className="h-fit min-w-0">
+                        <CardHeader className="px-4 pb-3 sm:px-6">
+                            <CardTitle className="text-base">
+                                Документы
+                            </CardTitle>
 
-                                    const isSelected =
-                                        activeDocumentId === document.id
+                            <p className="text-sm text-muted-foreground">
+                                Выберите документ для редактирования.
+                            </p>
+                        </CardHeader>
 
-                                    const documentDraft =
-                                        document.versions.some(
-                                            (version) =>
-                                                version.status === 'draft',
-                                        )
+                        <CardContent className="grid grid-cols-1 gap-1 px-3 sm:px-4 xl:block xl:space-y-1">
+                            {documents.map((document) => {
+                                const DocumentIcon =
+                                    documentIcons[document.slug] ?? FileText
 
-                                    return (
-                                        <button
-                                            key={document.id}
-                                            type="button"
-                                            onClick={() => selectDocument(document)}
-                                            className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors ${isSelected
-                                                ? 'bg-accent text-accent-foreground'
-                                                : 'hover:bg-muted'
-                                                }`}
-                                        >
-                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-background">
-                                                <DocumentIcon className="size-4 text-muted-foreground" />
-                                            </div>
+                                const isSelected =
+                                    activeDocumentId === document.id
 
-                                            <div className="min-w-0 flex-1">
-                                                <p className="truncate text-sm font-medium">
-                                                    {document.title}
-                                                </p>
-
-                                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                                    {document.current_version
-                                                        ? `Версия ${document.current_version.version}`
-                                                        : 'Не опубликован'}
-                                                </p>
-                                            </div>
-
-                                            {documentDraft && (
-                                                <span
-                                                    className="size-2 shrink-0 rounded-full bg-amber-500"
-                                                    title="Есть черновик"
-                                                />
-                                            )}
-
-                                            {document.current_version && (
-                                                <CheckCircle2 className="size-4 shrink-0 text-muted-foreground" />
-                                            )}
-                                        </button>
+                                const documentDraft =
+                                    document.versions.some(
+                                        (version) => version.status === 'draft',
                                     )
-                                })}
+
+                                return (
+                                    <button
+                                        key={document.id}
+                                        type="button"
+                                        onClick={() => selectDocument(document)}
+                                        className={`flex min-w-0 w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors ${isSelected
+                                            ? 'bg-accent text-accent-foreground'
+                                            : 'hover:bg-muted'
+                                            }`}
+                                    >
+                                        <div className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-background">
+                                            <DocumentIcon className="size-4 text-muted-foreground" />
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-medium">
+                                                {document.title}
+                                            </p>
+
+                                            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                                {document.current_version
+                                                    ? `Версия ${document.current_version.version}`
+                                                    : 'Не опубликован'}
+                                            </p>
+                                        </div>
+
+                                        {documentDraft && (
+                                            <span
+                                                className="size-2 shrink-0 rounded-full bg-amber-500"
+                                                title="Есть черновик"
+                                            />
+                                        )}
+
+                                        {document.current_version && (
+                                            <CheckCircle2 className="size-4 shrink-0 text-muted-foreground" />
+                                        )}
+                                    </button>
+                                )
+                            })}
+                        </CardContent>
+                    </Card>
+
+                    {/* Рабочая область */}
+                    <div className="min-w-0 space-y-4 sm:space-y-6">
+                        {/* Информация о документе */}
+                        <Card className="min-w-0">
+                            <CardContent className="space-y-4 p-4 sm:space-y-5 sm:p-6">
+                                <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                                    <div className="flex min-w-0 items-start gap-3">
+                                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted/40 sm:size-11">
+                                            <Icon className="size-5 text-muted-foreground" />
+                                        </div>
+
+                                        <div className="min-w-0">
+                                            <h2 className="break-words text-base font-semibold sm:text-lg">
+                                                {activeDocument.title}
+                                            </h2>
+
+                                            <a
+                                                href={activeDocument.route}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="mt-1 inline-flex max-w-full items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                                            >
+                                                <span className="truncate">
+                                                    {activeDocument.route}
+                                                </span>
+                                                <ExternalLink className="size-3.5 shrink-0" />
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Badge variant="outline">
+                                            {isDraft
+                                                ? 'Черновик'
+                                                : activeVersion
+                                                    ? 'Опубликовано'
+                                                    : 'Нет редакции'}
+                                        </Badge>
+
+                                        {!isDraft && (
+                                            <Button
+                                                size="sm"
+                                                className="flex-1 sm:flex-none"
+                                                onClick={
+                                                    draftVersion
+                                                        ? () => openVersion(draftVersion)
+                                                        : createDraft
+                                                }
+                                            >
+                                                {draftVersion
+                                                    ? 'Открыть черновик'
+                                                    : 'Создать черновик'}
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <Separator />
+
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div className="min-w-0 space-y-1">
+                                        <p className="text-xs text-muted-foreground">
+                                            Текущая опубликованная версия
+                                        </p>
+
+                                        <p className="text-sm font-medium">
+                                            {currentVersion
+                                                ? `v${currentVersion.version}`
+                                                : 'Нет опубликованной версии'}
+                                        </p>
+                                    </div>
+
+                                    <div className="min-w-0 space-y-1">
+                                        <p className="text-xs text-muted-foreground">
+                                            Открытая редакция
+                                        </p>
+
+                                        <p className="text-sm font-medium">
+                                            {activeVersion
+                                                ? `v${activeVersion.version}`
+                                                : 'Черновик не создан'}
+                                        </p>
+                                    </div>
+                                </div>
                             </CardContent>
                         </Card>
 
-                        {/* Рабочая область */}
-                        <div className="min-w-0 space-y-6">
-                            {/* Информация о документе */}
-                            <Card>
-                                <CardContent className="space-y-5 p-6">
-                                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                                        <div className="flex items-start gap-3">
-                                            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border bg-muted/40">
-                                                <Icon className="size-5 text-muted-foreground" />
-                                            </div>
+                        {/* Содержимое документа */}
+                        <Card className="min-w-0 overflow-hidden">
+                            <CardHeader className="px-4 sm:px-6">
+                                <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                    <div className="min-w-0">
+                                        <CardTitle className="text-base">
+                                            Содержимое документа
+                                        </CardTitle>
 
-                                            <div className="min-w-0">
-                                                <h2 className="text-lg font-semibold">
-                                                    {activeDocument.title}
-                                                </h2>
-
-                                                <a
-                                                    href={activeDocument.route}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="mt-1 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                                                >
-                                                    {activeDocument.route}
-                                                    <ExternalLink className="size-3.5" />
-                                                </a>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <Badge variant="outline">
-                                                {isDraft
-                                                    ? 'Черновик'
-                                                    : activeVersion
-                                                        ? 'Опубликовано'
-                                                        : 'Нет редакции'}
-                                            </Badge>
-
-                                            {!isDraft && (
-                                                <Button
-                                                    size="sm"
-                                                    onClick={
-                                                        draftVersion
-                                                            ? () => openVersion(draftVersion)
-                                                            : createDraft
-                                                    }
-                                                >
-                                                    {draftVersion
-                                                        ? 'Открыть черновик'
-                                                        : 'Создать черновик'}
-                                                </Button>
-                                            )}
-                                        </div>
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            Изменения сохраняются в черновике до публикации.
+                                        </p>
                                     </div>
 
-                                    <Separator />
+                                    {hasChanges && (
+                                        <Badge
+                                            variant="secondary"
+                                            className="w-fit shrink-0"
+                                        >
+                                            Есть несохранённые изменения
+                                        </Badge>
+                                    )}
+                                </div>
+                            </CardHeader>
 
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <div className="space-y-1">
-                                            <p className="text-xs text-muted-foreground">
-                                                Текущая опубликованная версия
-                                            </p>
-
-                                            <p className="text-sm font-medium">
-                                                {currentVersion
-                                                    ? `v${currentVersion.version}`
-                                                    : 'Нет опубликованной версии'}
-                                            </p>
-                                        </div>
-
-                                        <div className="space-y-1">
-                                            <p className="text-xs text-muted-foreground">
-                                                Открытая редакция
-                                            </p>
-
-                                            <p className="text-sm font-medium">
-                                                {activeVersion
-                                                    ? `v${activeVersion.version}`
-                                                    : 'Черновик не создан'}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            {/* Содержимое документа */}
-                            <Card>
-                                <CardHeader>
-                                    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                                        <div>
-                                            <CardTitle className="text-base">
-                                                Содержимое документа
-                                            </CardTitle>
-
-                                            <p className="mt-1 text-sm text-muted-foreground">
-                                                Изменения сохраняются в черновике до публикации.
-                                            </p>
-                                        </div>
-
-                                        {hasChanges && (
-                                            <Badge variant="secondary">
-                                                Есть несохранённые изменения
-                                            </Badge>
-                                        )}
-                                    </div>
-                                </CardHeader>
-
-                                <CardContent className="space-y-4">
-                                    {activeVersion ? (
-                                        <>
-                                            {/* Вкладки */}
-                                            <div className="flex items-center gap-1 rounded-lg border bg-muted/40 p-1">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setEditorTab('edit')}
-                                                    className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${editorTab === 'edit'
-                                                        ? 'bg-background text-foreground shadow-sm'
-                                                        : 'text-muted-foreground hover:text-foreground'
-                                                        }`}
-                                                >
-                                                    <Pencil className="size-4" />
+                            <CardContent className="min-w-0 space-y-4 px-3 pb-4 sm:px-6 sm:pb-6">
+                                {activeVersion ? (
+                                    <>
+                                        {/* Вкладки */}
+                                        <div className="flex min-w-0 items-center gap-1 rounded-lg border bg-muted/40 p-1">
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditorTab('edit')}
+                                                className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md px-2 py-2.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm ${editorTab === 'edit'
+                                                    ? 'bg-background text-foreground shadow-sm'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                                    }`}
+                                            >
+                                                <Pencil className="size-4 shrink-0" />
+                                                <span className="truncate">
                                                     Редактирование
-                                                </button>
+                                                </span>
+                                            </button>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setEditorTab('preview')}
-                                                    className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${editorTab === 'preview'
-                                                        ? 'bg-background text-foreground shadow-sm'
-                                                        : 'text-muted-foreground hover:text-foreground'
-                                                        }`}
-                                                >
-                                                    <Eye className="size-4" />
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditorTab('preview')}
+                                                className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md px-2 py-2.5 text-xs font-medium transition-colors sm:px-4 sm:text-sm ${editorTab === 'preview'
+                                                    ? 'bg-background text-foreground shadow-sm'
+                                                    : 'text-muted-foreground hover:text-foreground'
+                                                    }`}
+                                            >
+                                                <Eye className="size-4 shrink-0" />
+                                                <span className="truncate">
                                                     Предпросмотр
-                                                </button>
-                                            </div>
+                                                </span>
+                                            </button>
+                                        </div>
 
-                                            {/* Редактирование */}
-                                            {editorTab === 'edit' && (
-                                                <div className="space-y-3">
-                                                    <Textarea
-                                                        value={data.content}
-                                                        onChange={(event) =>
-                                                            setData(
-                                                                'content',
-                                                                event.target.value,
-                                                            )
-                                                        }
-                                                        placeholder={`---
+                                        {/* Редактирование */}
+                                        {editorTab === 'edit' && (
+                                            <div className="min-w-0 space-y-3">
+                                                <Textarea
+                                                    value={data.content}
+                                                    onChange={(event) =>
+                                                        setData(
+                                                            'content',
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    placeholder={`---
 title: "Название документа"
 eyebrow: "ЮРИДИЧЕСКАЯ ИНФОРМАЦИЯ"
 description: "Описание документа"
@@ -577,28 +574,32 @@ robots: "index, follow"
 
 Текст термина...
 `}
-                                                        disabled={!isDraft || processing}
-                                                        className="min-h-[650px] resize-y font-mono text-sm leading-6"
-                                                    />
+                                                    disabled={!isDraft || processing}
+                                                    className="min-h-[450px] w-full resize-y overflow-x-auto font-mono text-xs leading-6 sm:min-h-[650px] sm:text-sm"
+                                                />
 
-                                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                                        <p className="text-xs text-muted-foreground">
-                                                            ## — раздел, ### — подраздел.
-                                                            Описание раздела задаётся
-                                                            комментарием description.
-                                                        </p>
+                                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                                    <p className="text-xs leading-relaxed text-muted-foreground">
+                                                        ## — раздел, ### — подраздел.
+                                                        Описание раздела задаётся
+                                                        комментарием description.
+                                                    </p>
 
-                                                        <Badge variant="outline">
-                                                            Markdown
-                                                        </Badge>
-                                                    </div>
+                                                    <Badge
+                                                        variant="outline"
+                                                        className="w-fit shrink-0"
+                                                    >
+                                                        Markdown
+                                                    </Badge>
                                                 </div>
-                                            )}
+                                            </div>
+                                        )}
 
-                                            {/* Предпросмотр */}
-                                            {editorTab === 'preview' && (
-                                                <div className="overflow-hidden rounded-xl border bg-[#050505]">
-                                                    <div className="max-h-[850px] overflow-y-auto">
+                                        {/* Предпросмотр */}
+                                        {editorTab === 'preview' && (
+                                            <div className="min-w-0 overflow-hidden rounded-xl border bg-[#050505]">
+                                                <div className="max-h-[650px] overflow-auto sm:max-h-[850px]">
+                                                    <div className="min-w-0">
                                                         <LegalDocumentLayout
                                                             title={activeDocument.title}
                                                             route={activeDocument.route}
@@ -609,189 +610,194 @@ robots: "index, follow"
                                                         />
                                                     </div>
                                                 </div>
-                                            )}
-
-                                            {/* Действия */}
-                                            <div className="flex flex-col-reverse justify-between gap-3 border-t pt-4 sm:flex-row sm:items-center">
-                                                <p className="text-xs text-muted-foreground">
-                                                    {isDraft
-                                                        ? 'Сохранение не публикует документ.'
-                                                        : 'Опубликованная редакция доступна только для просмотра.'}
-                                                </p>
-
-                                                <div className="flex flex-wrap gap-2">
-                                                    <Button
-                                                        variant="outline"
-                                                        onClick={saveDraft}
-                                                        disabled={
-                                                            processing ||
-                                                            !hasChanges ||
-                                                            !isDraft
-                                                        }
-                                                    >
-                                                        <Save className="mr-2 size-4" />
-                                                        Сохранить черновик
-                                                    </Button>
-
-                                                    <Button
-                                                        onClick={publishVersion}
-                                                        disabled={
-                                                            processing ||
-                                                            !isDraft ||
-                                                            hasChanges
-                                                        }
-                                                    >
-                                                        <Send className="mr-2 size-4" />
-                                                        Опубликовать
-                                                    </Button>
-                                                </div>
                                             </div>
-                                        </>
-                                    ) : (
-                                        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed px-6 py-12 text-center">
-                                            <FileText className="mb-3 size-8 text-muted-foreground" />
+                                        )}
 
-                                            <p className="font-medium">
-                                                Нет редакции для просмотра
+                                        {/* Действия */}
+                                        <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+                                            <p className="text-xs leading-relaxed text-muted-foreground">
+                                                {isDraft
+                                                    ? 'Сохранение не публикует документ.'
+                                                    : 'Опубликованная редакция доступна только для просмотра.'}
                                             </p>
 
-                                            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                                                Создайте черновик, чтобы добавить содержимое документа.
-                                            </p>
+                                            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                                                <Button
+                                                    variant="outline"
+                                                    className="w-full sm:w-auto"
+                                                    onClick={saveDraft}
+                                                    disabled={
+                                                        processing ||
+                                                        !hasChanges ||
+                                                        !isDraft
+                                                    }
+                                                >
+                                                    <Save className="mr-2 size-4 shrink-0" />
+                                                    Сохранить черновик
+                                                </Button>
 
-                                            <Button
-                                                className="mt-4"
-                                                onClick={
-                                                    draftVersion
-                                                        ? () => openVersion(draftVersion)
-                                                        : createDraft
-                                                }
-                                            >
-                                                {draftVersion
-                                                    ? 'Открыть черновик'
-                                                    : 'Создать черновик'}
-                                            </Button>
+                                                <Button
+                                                    className="w-full sm:w-auto"
+                                                    onClick={publishVersion}
+                                                    disabled={
+                                                        processing ||
+                                                        !isDraft ||
+                                                        hasChanges
+                                                    }
+                                                >
+                                                    <Send className="mr-2 size-4 shrink-0" />
+                                                    Опубликовать
+                                                </Button>
+                                            </div>
                                         </div>
-                                    )}
-                                </CardContent>
-                            </Card>
+                                    </>
+                                ) : (
+                                    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-10 text-center sm:px-6 sm:py-12">
+                                        <FileText className="mb-3 size-8 text-muted-foreground" />
 
-                            {/* История редакций */}
-                            <Card>
-                                <CardHeader>
-                                    <div className="flex items-center gap-2">
-                                        <History className="size-4 text-muted-foreground" />
+                                        <p className="font-medium">
+                                            Нет редакции для просмотра
+                                        </p>
 
-                                        <CardTitle className="text-base">
-                                            История редакций
-                                        </CardTitle>
+                                        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                                            Создайте черновик, чтобы добавить содержимое документа.
+                                        </p>
+
+                                        <Button
+                                            className="mt-4 w-full sm:w-auto"
+                                            onClick={
+                                                draftVersion
+                                                    ? () => openVersion(draftVersion)
+                                                    : createDraft
+                                            }
+                                        >
+                                            {draftVersion
+                                                ? 'Открыть черновик'
+                                                : 'Создать черновик'}
+                                        </Button>
                                     </div>
+                                )}
+                            </CardContent>
+                        </Card>
 
-                                    <p className="text-sm text-muted-foreground">
-                                        Нажмите на редакцию, чтобы открыть её содержимое.
-                                    </p>
-                                </CardHeader>
+                        {/* История редакций */}
+                        <Card className="min-w-0">
+                            <CardHeader className="px-4 sm:px-6">
+                                <div className="flex items-center gap-2">
+                                    <History className="size-4 shrink-0 text-muted-foreground" />
 
-                                <CardContent>
-                                    {activeDocument.versions.length > 0 ? (
-                                        <div className="space-y-4">
-                                            {activeDocument.versions.map(
-                                                (version, index) => {
-                                                    const isActive =
-                                                        activeVersionId === version.id
+                                    <CardTitle className="text-base">
+                                        История редакций
+                                    </CardTitle>
+                                </div>
 
-                                                    return (
-                                                        <button
-                                                            key={version.id}
-                                                            type="button"
-                                                            onClick={() =>
-                                                                openVersion(version)
-                                                            }
-                                                            className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors ${isActive
-                                                                ? 'border-[#AA141E] bg-[#AA141E]/5'
-                                                                : 'border-transparent hover:border-border hover:bg-muted/50'
-                                                                }`}
-                                                        >
-                                                            <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/30">
-                                                                {version.status ===
-                                                                    'published' ? (
-                                                                    <CheckCircle2 className="size-4 text-muted-foreground" />
-                                                                ) : (
-                                                                    <Circle className="size-4 text-muted-foreground" />
-                                                                )}
-                                                            </div>
+                                <p className="text-sm text-muted-foreground">
+                                    Нажмите на редакцию, чтобы открыть её содержимое.
+                                </p>
+                            </CardHeader>
 
-                                                            <div className="min-w-0 flex-1">
-                                                                <div className="flex flex-wrap items-center gap-2">
-                                                                    <p className="text-sm font-medium">
-                                                                        Версия{' '}
-                                                                        {version.version}
-                                                                    </p>
+                            <CardContent className="px-3 sm:px-6">
+                                {activeDocument.versions.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {activeDocument.versions.map(
+                                            (version, index) => {
+                                                const isActive =
+                                                    activeVersionId === version.id
 
-                                                                    <Badge
-                                                                        variant={
-                                                                            version.status ===
-                                                                                'published'
-                                                                                ? 'secondary'
-                                                                                : 'outline'
-                                                                        }
-                                                                    >
-                                                                        {version.status ===
-                                                                            'published'
-                                                                            ? 'Опубликована'
-                                                                            : 'Черновик'}
-                                                                    </Badge>
+                                                return (
+                                                    <button
+                                                        key={version.id}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            openVersion(version)
+                                                        }
+                                                        className={`flex w-full min-w-0 items-start gap-3 rounded-lg border p-3 text-left transition-colors sm:p-4 ${isActive
+                                                            ? 'border-[#AA141E] bg-[#AA141E]/5'
+                                                            : 'border-transparent hover:border-border hover:bg-muted/50'
+                                                            }`}
+                                                    >
+                                                        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/30">
+                                                            {version.status ===
+                                                                'published' ? (
+                                                                <CheckCircle2 className="size-4 text-muted-foreground" />
+                                                            ) : (
+                                                                <Circle className="size-4 text-muted-foreground" />
+                                                            )}
+                                                        </div>
 
-                                                                    {isActive && (
-                                                                        <Badge variant="outline">
-                                                                            Открыта
-                                                                        </Badge>
-                                                                    )}
-                                                                </div>
-
-                                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                                    {version.published_at
-                                                                        ? `Опубликована ${new Date(
-                                                                            version.published_at,
-                                                                        ).toLocaleString(
-                                                                            'ru-RU',
-                                                                        )}`
-                                                                        : `Создана ${new Date(
-                                                                            version.created_at,
-                                                                        ).toLocaleString(
-                                                                            'ru-RU',
-                                                                        )}`}
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                <p className="text-sm font-medium">
+                                                                    Версия{' '}
+                                                                    {version.version}
                                                                 </p>
 
-                                                                {version.content_hash && (
-                                                                    <p className="mt-2 break-all font-mono text-[11px] text-muted-foreground">
-                                                                        SHA-256:{' '}
-                                                                        {version.content_hash}
-                                                                    </p>
+                                                                <Badge
+                                                                    variant={
+                                                                        version.status ===
+                                                                            'published'
+                                                                            ? 'secondary'
+                                                                            : 'outline'
+                                                                    }
+                                                                >
+                                                                    {version.status ===
+                                                                        'published'
+                                                                        ? 'Опубликована'
+                                                                        : 'Черновик'}
+                                                                </Badge>
+
+                                                                {isActive && (
+                                                                    <Badge variant="outline">
+                                                                        Открыта
+                                                                    </Badge>
                                                                 )}
                                                             </div>
 
-                                                            {index === 0 && (
-                                                                <Badge variant="outline">
-                                                                    Последняя
-                                                                </Badge>
+                                                            <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
+                                                                {version.published_at
+                                                                    ? `Опубликована ${new Date(
+                                                                        version.published_at,
+                                                                    ).toLocaleString(
+                                                                        'ru-RU',
+                                                                    )}`
+                                                                    : `Создана ${new Date(
+                                                                        version.created_at,
+                                                                    ).toLocaleString(
+                                                                        'ru-RU',
+                                                                    )}`}
+                                                            </p>
+
+                                                            {version.content_hash && (
+                                                                <p className="mt-2 break-all font-mono text-[10px] leading-relaxed text-muted-foreground sm:text-[11px]">
+                                                                    SHA-256:{' '}
+                                                                    {version.content_hash}
+                                                                </p>
                                                             )}
-                                                        </button>
-                                                    )
-                                                },
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <p className="py-6 text-center text-sm text-muted-foreground">
-                                            История редакций пока пуста.
-                                        </p>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        </div>
+                                                        </div>
+
+                                                        {index === 0 && (
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="shrink-0 text-[10px] sm:text-xs"
+                                                            >
+                                                                Последняя
+                                                            </Badge>
+                                                        )}
+                                                    </button>
+                                                )
+                                            },
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="py-6 text-center text-sm text-muted-foreground">
+                                        История редакций пока пуста.
+                                    </p>
+                                )}
+                            </CardContent>
+                        </Card>
                     </div>
                 </div>
-            </MainLayout>
-        </>
+            </div>
+        </MainLayout>
     )
 }

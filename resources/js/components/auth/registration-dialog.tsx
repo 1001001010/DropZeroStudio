@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
     ArrowRight,
     KeyRound,
@@ -49,6 +48,7 @@ export function RegistrationDialog({
     toyCode,
     onComplete,
 }: RegistrationDialogProps) {
+    const requestInFlightRef = useRef(false)
     const [step, setStep] = useState<1 | 2>(1)
 
     const [email, setEmail] = useState('')
@@ -87,6 +87,7 @@ export function RegistrationDialog({
      * Первый шаг: проверка email, секретного ключа и согласий.
      */
     async function handleContinue() {
+        if (requestInFlightRef.current) return
         setError('')
 
         const normalizedEmail = email.trim()
@@ -111,6 +112,7 @@ export function RegistrationDialog({
             return
         }
 
+        requestInFlightRef.current = true
         setIsLoading(true)
 
         try {
@@ -154,6 +156,7 @@ export function RegistrationDialog({
         } catch {
             setError('Не удалось отправить код. Попробуйте ещё раз.')
         } finally {
+            requestInFlightRef.current = false
             setIsLoading(false)
         }
     }
@@ -162,13 +165,16 @@ export function RegistrationDialog({
      * Подтверждение email с помощью шестизначного кода.
      */
     async function handleVerify() {
+        if (requestInFlightRef.current) return
         if (!emailCode.isComplete) {
             setError('Введите код полностью')
             return
         }
 
         setError('')
+        requestInFlightRef.current = true
         setIsLoading(true)
+
 
         try {
             const response = await fetch('/auth/registration/confirm', {
@@ -197,9 +203,23 @@ export function RegistrationDialog({
                         'message' in data &&
                         typeof data.message === 'string'
                         ? data.message
-                        : 'Неверный код подтверждения'
+                        : 'Неверный код подтверждения.'
 
-                setError(message)
+                if (
+                    response.status === 429 &&
+                    message.toLowerCase().includes('превышено количество попыток')
+                ) {
+                    emailCode.expireCode()
+                    setError('Превышено количество попыток. Запросите новый код.')
+                    return
+                }
+
+                setError(
+                    response.status === 429
+                        ? 'Слишком много запросов. Подождите немного и попробуйте снова.'
+                        : message,
+                )
+
                 return
             }
 
@@ -208,31 +228,63 @@ export function RegistrationDialog({
         } catch {
             setError('Не удалось проверить код. Попробуйте ещё раз.')
         } finally {
+            requestInFlightRef.current = false
             setIsLoading(false)
         }
     }
 
-    /**
-     * Повторная отправка кода.
-     *
-     * Пока серверный маршрут для регистрации не определён,
-     * здесь сохранена прежняя временная имитация отправки.
-     */
     async function handleResend() {
+        if (requestInFlightRef.current) return
         if (emailCode.seconds > 0 || isLoading) {
             return
         }
 
         setError('')
+        requestInFlightRef.current = true
         setIsLoading(true)
 
         try {
-            await new Promise((resolve) => window.setTimeout(resolve, 700))
+            const response = await fetch('/auth/registration/verify', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-XSRF-TOKEN': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    toy_code: toyCode,
+                    email,
+                    secret_key: secretKey,
+                }),
+            })
+
+            const data: unknown = await response.json().catch(() => null)
+
+            if (!response.ok) {
+                const message =
+                    typeof data === 'object' &&
+                        data !== null &&
+                        'message' in data &&
+                        typeof data.message === 'string'
+                        ? data.message
+                        : 'Не удалось отправить код.'
+
+                setError(
+                    response.status === 429
+                        ? 'Слишком часто запрашиваете код. Подождите немного и попробуйте снова.'
+                        : message,
+                )
+
+                return
+            }
 
             emailCode.resetCode()
         } catch {
-            setError('Не удалось отправить код')
+            setError('Не удалось отправить код. Попробуйте ещё раз.')
         } finally {
+            requestInFlightRef.current = false
             setIsLoading(false)
         }
     }

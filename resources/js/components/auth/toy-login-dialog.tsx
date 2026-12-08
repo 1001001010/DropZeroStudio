@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import {
     Mail,
     RefreshCw,
@@ -48,11 +48,13 @@ export function ToyLoginDialog({
 }: ToyLoginDialogProps) {
     const [error, setError] = useState('')
     const [isLoading, setIsLoading] = useState(false)
+    const requestInFlightRef = useRef(false)
 
     // Используем общую логику шестизначного кода и таймера.
     const emailCode = useEmailCode({
         enabled: open,
     })
+
 
     /**
      * Сбрасываем состояние при открытии и закрытии диалога.
@@ -71,17 +73,18 @@ export function ToyLoginDialog({
         // resetCode намеренно вызывается только при изменении open.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open])
-
     /**
      * Подтверждает вход с помощью шестизначного email-кода.
      */
     async function handleVerify() {
+        if (requestInFlightRef.current) return
         if (!emailCode.isComplete) {
             setError('Введите код полностью')
             return
         }
 
         setError('')
+        requestInFlightRef.current = true
         setIsLoading(true)
 
         try {
@@ -103,11 +106,24 @@ export function ToyLoginDialog({
             const data: unknown = await response.json().catch(() => null)
 
             if (!response.ok) {
+                const message = getErrorMessage(
+                    data,
+                    'Неверный код подтверждения.',
+                )
+
+                if (
+                    response.status === 429 &&
+                    message.toLowerCase().includes('превышено количество попыток')
+                ) {
+                    emailCode.expireCode()
+                    setError('Превышено количество попыток. Запросите новый код.')
+                    return
+                }
+
                 setError(
-                    getErrorMessage(
-                        data,
-                        'Неверный код подтверждения',
-                    ),
+                    response.status === 429
+                        ? 'Слишком много запросов. Подождите немного и попробуйте снова.'
+                        : message,
                 )
 
                 return
@@ -120,6 +136,7 @@ export function ToyLoginDialog({
                 'Не удалось проверить код. Попробуйте ещё раз.',
             )
         } finally {
+            requestInFlightRef.current = false
             setIsLoading(false)
         }
     }
@@ -128,15 +145,16 @@ export function ToyLoginDialog({
      * Повторно отправляет код подтверждения на email владельца.
      */
     async function handleResend() {
-        if (emailCode.seconds > 0 || isLoading) {
+        if (emailCode.seconds > 0 || requestInFlightRef.current) {
             return
         }
 
         setError('')
+        requestInFlightRef.current = true
         setIsLoading(true)
 
         try {
-            const response = await fetch('/auth/login', {
+            const response = await fetch(route('resend'), {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {
@@ -153,23 +171,25 @@ export function ToyLoginDialog({
             const data: unknown = await response.json().catch(() => null)
 
             if (!response.ok) {
+                const message = getErrorMessage(
+                    data,
+                    'Не удалось отправить код.',
+                )
+
                 setError(
-                    getErrorMessage(
-                        data,
-                        'Не удалось отправить код',
-                    ),
+                    response.status === 429
+                        ? 'Слишком много запросов. Подождите немного и попробуйте снова.'
+                        : message,
                 )
 
                 return
             }
 
-            // Очищаем предыдущий код и запускаем таймер заново.
             emailCode.resetCode()
         } catch {
-            setError(
-                'Не удалось отправить код. Попробуйте ещё раз.',
-            )
+            setError('Не удалось отправить код. Проверьте соединение и попробуйте ещё раз.')
         } finally {
+            requestInFlightRef.current = false
             setIsLoading(false)
         }
     }

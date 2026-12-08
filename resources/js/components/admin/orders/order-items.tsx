@@ -46,7 +46,6 @@ export function OrderItems({
     items,
     currency,
 }: OrderItemsProps) {
-    console.log(items)
     const totalQuantity = items.reduce(
         (total, item) => total + item.quantity,
         0,

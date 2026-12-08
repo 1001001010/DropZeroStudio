@@ -307,8 +307,8 @@ function DropRow({
                 : 'hover:bg-muted/40'
                 }`}
         >
-            <TableCell className="py-4 pl-6">
-                <div className="flex items-center gap-3">
+            <TableCell className="min-w-[180px]">
+                <div className="flex min-w-0 items-center gap-3">
                     <div className="min-w-0">
                         <p
                             className={`truncate font-medium ${isDeleted ? 'text-muted-foreground' : ''
@@ -317,82 +317,77 @@ function DropRow({
                             {drop.name || 'Без названия'}
                         </p>
 
-                        <p className="mt-1 text-xs text-muted-foreground">
+                        <p className="mt-1 whitespace-nowrap text-xs text-muted-foreground">
                             DROP #{drop.id}
                         </p>
                     </div>
                 </div>
             </TableCell>
 
-            <TableCell>
-                <div className="flex items-center gap-3">
+            <TableCell className="min-w-[170px]">
+                <div className="flex min-w-0 items-center gap-3">
                     {drop.skin?.preview_image ? (
                         <img
                             src={`/storage/${drop.skin.preview_image}`}
                             alt={drop.skin.name}
-                            className="size-9 rounded-lg border object-cover"
+                            className="size-9 shrink-0 rounded-lg border object-cover"
                         />
                     ) : (
-                        <div className="flex size-9 items-center justify-center rounded-lg border bg-muted">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted">
                             <Package className="size-4 text-muted-foreground" />
                         </div>
                     )}
 
-                    <span className="font-medium">
+                    <span className="truncate font-medium">
                         {drop.skin?.name ?? 'Неизвестный скин'}
                     </span>
                 </div>
             </TableCell>
 
-            <TableCell>
+            <TableCell className="whitespace-nowrap">
                 <span className="font-medium tabular-nums">
                     {new Intl.NumberFormat('ru-RU').format(drop.edition_size)} шт.
                 </span>
             </TableCell>
 
-            <TableCell>
+            <TableCell className="whitespace-nowrap">
                 <span className="font-medium tabular-nums">
                     {formatCurrency(Number(drop.price))}
                 </span>
             </TableCell>
 
-            <TableCell>
+            <TableCell className="min-w-[155px]">
                 <div className="flex flex-col gap-1 text-xs">
-                    <div className="flex items-center gap-1.5">
-                        <CalendarDays className="size-3.5 text-muted-foreground" />
-
-                        <span>
-                            {formatDate(drop.production_started_at)}
-                        </span>
+                    <div className="flex items-center gap-1.5 whitespace-nowrap">
+                        <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
+                        <span>{formatDate(drop.production_started_at)}</span>
                     </div>
 
-                    <span className="pl-5 text-muted-foreground">
+                    <span className="whitespace-nowrap pl-5 text-muted-foreground">
                         до {formatDate(drop.production_completed_at)}
                     </span>
                 </div>
             </TableCell>
 
-            <TableCell>
+            <TableCell className="min-w-[155px]">
                 <div className="flex flex-col gap-1 text-xs">
-                    <div className="flex items-center gap-1.5">
-                        <CalendarDays className="size-3.5 text-muted-foreground" />
-
-                        <span>
-                            {formatDate(drop.sale_started_at)}
-                        </span>
+                    <div className="flex items-center gap-1.5 whitespace-nowrap">
+                        <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" />
+                        <span>{formatDate(drop.sale_started_at)}</span>
                     </div>
 
-                    <span className="pl-5 text-muted-foreground">
+                    <span className="whitespace-nowrap pl-5 text-muted-foreground">
                         до {formatDate(drop.sale_ended_at)}
                     </span>
                 </div>
             </TableCell>
 
-            <TableCell>
+            <TableCell className="whitespace-nowrap">
                 <DropStatusBadge status={status} />
             </TableCell>
 
-            <TableCell className="pr-6">
+
+            <TableCell className="w-12 whitespace-nowrap pr-6">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button

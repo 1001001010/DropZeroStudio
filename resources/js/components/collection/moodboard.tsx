@@ -3,7 +3,7 @@ import { Reveal } from '@/components/reveal'
 
 const images = [
     {
-        src: 'https://i.pinimg.com/736x/92/12/2d/92122de4ce1f14b19373160350b728e1.jpg',
+        src: 'https://i.pinimg.com/736x/f9/d7/77/f9d7772ca9333120db38722c38a49816.jpg',
         alt: 'Атмосферный образ персонажа',
         className: 'col-span-1 row-span-2',
     },

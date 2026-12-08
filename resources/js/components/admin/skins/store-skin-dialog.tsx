@@ -195,7 +195,7 @@ export default function StoreSkinDialog() {
             }}
         >
             <DialogTrigger asChild>
-                <Button className="w-min" variant="outline">
+                <Button variant="outline">
                     <Box className="mr-2 h-4 w-4" />
                     Добавить скин
                 </Button>

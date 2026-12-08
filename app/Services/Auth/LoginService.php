@@ -3,19 +3,17 @@
 namespace App\Services\Auth;
 
 use App\Mail\ToyVerificationCode;
-use App\Models\{Toy, User};
-use Illuminate\Support\Facades\{Auth, Hash, Mail, Redis};
-use App\Models\UserConsent;
-use Illuminate\Support\Facades\DB;
+use App\Models\{Toy, User, UserConsent};
+use Illuminate\Support\Facades\{Auth, DB, Hash, Mail, Redis};
 use Illuminate\Validation\ValidationException;
 
 class LoginService
 {
+    private const OTP_TTL = 300;
+    private const MAX_OTP_ATTEMPTS = 5;
+
     /**
      * Получение игрушки по её коду.
-     *
-     * @param string $code
-     * @return Toy|null
      */
     private function findToy(string $code): ?Toy
     {
@@ -24,46 +22,35 @@ class LoginService
 
     /**
      * Проверка кода игрушки и определение режима авторизации.
-     *
-     * @param string $toyCode
-     * @return array
      */
     public function checkToyCode(string $toyCode): array
     {
         $toy = $this->findToy($toyCode);
 
         if (!$toy) {
-            return [
-                'success' => false,
-                'message' => 'Фигурка с таким кодом не найдена.',
-                'status' => 404,
-            ];
+            return $this->error(
+                'Фигурка с таким кодом не найдена.',
+                404
+            );
         }
 
         if ($toy->user_id !== null) {
             $this->sendLoginCode($toy);
 
-            return [
-                'success' => true,
-                'mode' => 'login',
-                'message' => 'Код для входа отправлен на email.',
-            ];
+            return $this->success(
+                'Код для входа отправлен на email.',
+                ['mode' => 'login']
+            );
         }
 
-        return [
-            'success' => true,
-            'mode' => 'registration',
-            'message' => 'Фигурка доступна для активации.',
-        ];
+        return $this->success(
+            'Фигурка доступна для активации.',
+            ['mode' => 'registration']
+        );
     }
 
     /**
      * Проверка секретного ключа игрушки и отправка кода подтверждения.
-     *
-     * @param string $toyCode
-     * @param string $email
-     * @param string $secretKey
-     * @return array
      */
     public function verify(
         string $toyCode,
@@ -93,22 +80,13 @@ class LoginService
             );
         }
 
-        $this->saveActivationData(
-            $email,
-            $toyCode
-        );
+        $this->saveActivationData($email, $toyCode);
 
         $code = $this->generateCode();
 
-        $this->saveActivationCode(
-            $email,
-            $code
-        );
+        $this->saveActivationCode($email, $code);
 
-        $this->sendEmailCode(
-            $email,
-            $code
-        );
+        $this->sendEmailCode($email, $code);
 
         return $this->success(
             'Код подтверждения отправлен на email.'
@@ -117,12 +95,7 @@ class LoginService
 
     /**
      * Подтверждение email-кода и активация игрушки.
-     *
-     * @param string $email
-     * @param string $code
-     * @return array
      */
-
     public function confirm(
         string $email,
         string $code,
@@ -131,9 +104,10 @@ class LoginService
         ?string $ipAddress = null,
         ?string $userAgent = null
     ): array {
-        $savedCode = $this->getRedisCode(
-            $this->activationCodeKey($email)
-        );
+        $codeKey = $this->activationCodeKey($email);
+        $attemptsKey = $this->activationAttemptsKey($email);
+
+        $savedCode = $this->getRedisCode($codeKey);
 
         if (!$savedCode) {
             return $this->error(
@@ -143,6 +117,18 @@ class LoginService
         }
 
         if (!hash_equals($savedCode, $code)) {
+            $locked = $this->registerFailedAttempt(
+                $codeKey,
+                $attemptsKey
+            );
+
+            if ($locked) {
+                return $this->error(
+                    'Превышено количество попыток. Запросите новый код.',
+                    429
+                );
+            }
+
             return $this->error(
                 'Неверный код подтверждения.',
                 422
@@ -283,12 +269,8 @@ class LoginService
         }
     }
 
-
     /**
      * Отправка кода для входа по активированной игрушке.
-     *
-     * @param string $toyCode
-     * @return array
      */
     public function sendToyLoginCode(string $toyCode): array
     {
@@ -317,10 +299,6 @@ class LoginService
 
     /**
      * Подтверждение кода входа по игрушке.
-     *
-     * @param string $toyCode
-     * @param string $code
-     * @return array
      */
     public function confirmToyLogin(
         string $toyCode,
@@ -342,9 +320,10 @@ class LoginService
             );
         }
 
-        $key = $this->loginCodeKey($toy->id);
+        $codeKey = $this->loginCodeKey($toy->id);
+        $attemptsKey = $this->loginAttemptsKey($toy->id);
 
-        $savedCode = $this->getRedisCode($key);
+        $savedCode = $this->getRedisCode($codeKey);
 
         if (!$savedCode) {
             return $this->error(
@@ -354,6 +333,18 @@ class LoginService
         }
 
         if (!hash_equals($savedCode, $code)) {
+            $locked = $this->registerFailedAttempt(
+                $codeKey,
+                $attemptsKey
+            );
+
+            if ($locked) {
+                return $this->error(
+                    'Превышено количество попыток. Запросите новый код.',
+                    429
+                );
+            }
+
             return $this->error(
                 'Неверный код подтверждения.',
                 422
@@ -371,7 +362,7 @@ class LoginService
 
         Auth::login($user);
 
-        Redis::del($key);
+        $this->forgetOtp($codeKey, $attemptsKey);
 
         return $this->success(
             'Вход выполнен успешно.',
@@ -386,9 +377,6 @@ class LoginService
 
     /**
      * Получение или создание пользователя по email.
-     *
-     * @param string $email
-     * @return User
      */
     private function getOrCreateUser(string $email): User
     {
@@ -408,10 +396,6 @@ class LoginService
 
     /**
      * Привязка игрушки к пользователю.
-     *
-     * @param Toy $toy
-     * @param User $user
-     * @return void
      */
     private function attachToyToUser(
         Toy $toy,
@@ -426,10 +410,6 @@ class LoginService
 
     /**
      * Отправка кода подтверждения на email.
-     *
-     * @param string $email
-     * @param string $code
-     * @return void
      */
     private function sendEmailCode(
         string $email,
@@ -442,19 +422,22 @@ class LoginService
 
     /**
      * Генерация и отправка кода для входа по игрушке.
-     *
-     * @param Toy $toy
-     * @return void
      */
     private function sendLoginCode(Toy $toy): void
     {
         $code = $this->generateCode();
 
+        $codeKey = $this->loginCodeKey($toy->id);
+        $attemptsKey = $this->loginAttemptsKey($toy->id);
+
         Redis::setex(
-            $this->loginCodeKey($toy->id),
-            300,
+            $codeKey,
+            self::OTP_TTL,
             $code
         );
+
+        // Новый код начинает новую серию попыток.
+        Redis::del($attemptsKey);
 
         $this->sendEmailCode(
             $toy->user->email,
@@ -464,8 +447,6 @@ class LoginService
 
     /**
      * Генерация шестизначного кода.
-     *
-     * @return string
      */
     private function generateCode(): string
     {
@@ -474,9 +455,6 @@ class LoginService
 
     /**
      * Получение Redis-ключа кода активации.
-     *
-     * @param string $email
-     * @return string
      */
     private function activationCodeKey(string $email): string
     {
@@ -484,10 +462,15 @@ class LoginService
     }
 
     /**
+     * Получение Redis-ключа счётчика попыток активации.
+     */
+    private function activationAttemptsKey(string $email): string
+    {
+        return "toy_verify_attempts:{$email}";
+    }
+
+    /**
      * Получение Redis-ключа данных активации.
-     *
-     * @param string $email
-     * @return string
      */
     private function activationDataKey(string $email): string
     {
@@ -496,9 +479,6 @@ class LoginService
 
     /**
      * Получение Redis-ключа кода авторизации игрушки.
-     *
-     * @param int|string $toyId
-     * @return string
      */
     private function loginCodeKey(int|string $toyId): string
     {
@@ -506,29 +486,35 @@ class LoginService
     }
 
     /**
+     * Получение Redis-ключа счётчика попыток входа.
+     */
+    private function loginAttemptsKey(int|string $toyId): string
+    {
+        return "toy_login_attempts:{$toyId}";
+    }
+
+    /**
      * Сохранение кода активации в Redis.
-     *
-     * @param string $email
-     * @param string $code
-     * @return void
      */
     private function saveActivationCode(
         string $email,
         string $code
     ): void {
+        $codeKey = $this->activationCodeKey($email);
+        $attemptsKey = $this->activationAttemptsKey($email);
+
         Redis::setex(
-            $this->activationCodeKey($email),
-            300,
+            $codeKey,
+            self::OTP_TTL,
             $code
         );
+
+        // Новый код начинает новую серию попыток.
+        Redis::del($attemptsKey);
     }
 
     /**
      * Сохранение временных данных активации в Redis.
-     *
-     * @param string $email
-     * @param string $toyCode
-     * @return void
      */
     private function saveActivationData(
         string $email,
@@ -536,7 +522,7 @@ class LoginService
     ): void {
         Redis::setex(
             $this->activationDataKey($email),
-            300,
+            self::OTP_TTL,
             json_encode([
                 'toy_code' => $toyCode,
             ])
@@ -544,10 +530,7 @@ class LoginService
     }
 
     /**
-     * Получение временных данных активации из Redis.
-     *
-     * @param string $email
-     * @return array|null
+     * Получение временных данных активации.
      */
     private function getActivationData(string $email): ?array
     {
@@ -564,9 +547,6 @@ class LoginService
 
     /**
      * Получение кода из Redis.
-     *
-     * @param string $key
-     * @return string|null
      */
     private function getRedisCode(string $key): ?string
     {
@@ -578,15 +558,52 @@ class LoginService
     }
 
     /**
-     * Удаление временных данных активации.
+     * Увеличение счётчика неправильных попыток.
      *
-     * @param string $email
-     * @return void
+     * Возвращает true, если достигнут лимит и код аннулирован.
+     */
+    private function registerFailedAttempt(
+        string $codeKey,
+        string $attemptsKey
+    ): bool {
+        $attempts = (int) Redis::incr($attemptsKey);
+
+        // TTL счётчика устанавливается при первой попытке.
+        if ($attempts === 1) {
+            Redis::expire(
+                $attemptsKey,
+                self::OTP_TTL
+            );
+        }
+
+        if ($attempts >= self::MAX_OTP_ATTEMPTS) {
+            $this->forgetOtp($codeKey, $attemptsKey);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Удаление OTP и связанного счётчика попыток.
+     */
+    private function forgetOtp(
+        string $codeKey,
+        string $attemptsKey
+    ): void {
+        Redis::del($codeKey);
+        Redis::del($attemptsKey);
+    }
+
+    /**
+     * Удаление временных данных активации.
      */
     private function forgetActivationData(string $email): void
     {
-        Redis::del(
-            $this->activationCodeKey($email)
+        $this->forgetOtp(
+            $this->activationCodeKey($email),
+            $this->activationAttemptsKey($email)
         );
 
         Redis::del(
@@ -596,10 +613,6 @@ class LoginService
 
     /**
      * Формирование успешного результата операции.
-     *
-     * @param string $message
-     * @param array $data
-     * @return array
      */
     private function success(
         string $message,
@@ -614,10 +627,6 @@ class LoginService
 
     /**
      * Формирование результата с ошибкой.
-     *
-     * @param string $message
-     * @param int $status
-     * @return array
      */
     private function error(
         string $message,
@@ -628,5 +637,67 @@ class LoginService
             'message' => $message,
             'status' => $status,
         ];
+    }
+
+    /**
+     * Повторная отправка кода подтверждения.
+     *
+     * Работает как для регистрации, так и для входа владельца.
+     */
+    public function resendCode(array $data): array
+    {
+        $toy = $this->findToy($data['toy_code']);
+
+        if (!$toy) {
+            return $this->error(
+                'Фигурка с таким кодом не найдена.',
+                404
+            );
+        }
+
+        // Сценарий входа владельца.
+        if ($toy->user_id !== null) {
+            $this->sendLoginCode($toy);
+
+            return $this->success(
+                'Новый код для входа отправлен на email.'
+            );
+        }
+
+        // Сценарий регистрации.
+        $email = $data['email'] ?? null;
+
+        if (!$email) {
+            return $this->error(
+                'Не удалось определить email регистрации.',
+                422
+            );
+        }
+
+        $activationData = $this->getActivationData($email);
+
+        if (
+            !$activationData ||
+            ($activationData['toy_code'] ?? null) !== $toy->code
+        ) {
+            return $this->error(
+                'Данные регистрации истекли. Начните регистрацию заново.',
+                422
+            );
+        }
+
+        $code = $this->generateCode();
+
+        // Новый код сбрасывает счётчик попыток.
+        $this->saveActivationCode($email, $code);
+
+        // Продлеваем срок действия данных регистрации.
+        $this->saveActivationData($email, $toy->code);
+
+        $this->sendEmailCode($email, $code);
+
+        return $this->success(
+            'Новый код подтверждения отправлен на email.'
+        );
     }
 }
