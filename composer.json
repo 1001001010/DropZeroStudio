@@ -16,6 +16,7 @@
         "laravel/tinker": "^2.10.1",
         "predis/predis": "^3.8",
         "simplesoftwareio/simple-qrcode": "^4.2",
+        "spatie/laravel-backup": "^10.5",
         "tightenco/ziggy": "^2.4"
     },
     "require-dev": {

@@ -46,4 +46,17 @@ return [
 
         'webhook_secret' => env('CDEK_WEBHOOK_SECRET'),
     ],
+
+    'telegram' => [
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+        'username' => env('TELEGRAM_BOT_USERNAME'),
+        'admin_ids' => array_filter(
+            array_map(
+                'trim',
+                explode(',', env('TELEGRAM_ADMIN_IDS', ''))
+            )
+        ),
+        'admin_group_id' => env('TELEGRAM_ADMIN_GROUP_ID'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+    ],
 ];

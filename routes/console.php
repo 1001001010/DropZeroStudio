@@ -4,31 +4,18 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-/*
-|--------------------------------------------------------------------------
-| Консольные команды
-|--------------------------------------------------------------------------
-|
-| Регистрация дополнительных команд Artisan.
-|
-*/
-
 // Вывод случайной вдохновляющей цитаты.
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Вывод вдохновляющей цитаты');
 
-/*
-|--------------------------------------------------------------------------
-| Планировщик задач
-|--------------------------------------------------------------------------
-|
-| Здесь регистрируются задачи, которые Laravel выполняет автоматически
-| по расписанию.
-|
-*/
-
 // Синхронизация отправлений СДЭК каждые 15 минут.
-// Предотвращает параллельный запуск, если предыдущая синхронизация
-// ещё не завершилась.
-Schedule::command('cdek:sync-shipments')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('cdek:sync-shipments')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+// Ежедневная резервная копия базы данных в 00:00 по Иркутску.
+Schedule::command('backup:telegram')
+    ->dailyAt('00:00')
+    ->timezone('Asia/Irkutsk')
+    ->withoutOverlapping();
