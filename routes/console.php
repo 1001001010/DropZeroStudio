@@ -19,3 +19,13 @@ Schedule::command('backup:telegram')
     ->dailyAt('00:00')
     ->timezone('Asia/Irkutsk')
     ->withoutOverlapping();
+
+// Мониторинг доступности MySQL каждую минуту.
+Schedule::command('app:monitor-mysql')
+    ->everyMinute()
+    ->withoutOverlapping();
+
+// Мониторинг доступности Redis каждую минуту.
+Schedule::command('app:monitor-redis')
+    ->everyMinute()
+    ->withoutOverlapping();

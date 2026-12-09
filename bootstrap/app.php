@@ -76,18 +76,33 @@ return Application::configure(basePath: dirname(__DIR__))
                     ? 'CLI'
                     : $request->method() . ' ' . $request->path();
 
+
+
+                $errorDetails = $exception::class . "\n" . mb_substr(
+                        $exception->getMessage(),
+                        0,
+                        1200
+                    );
+
                 $telegramMessage = implode("\n", [
-                    '<b>🚨 Ошибка Laravel</b>',
+                    '<b>🚨 DROPZEROSTUDIO</b>',
+                    '<code>APPLICATION ERROR</code>',
                     '',
-                    '<b>Окружение:</b> ' . e($environment),
-                    '<b>Тип:</b> ' . e($exception::class),
-                    '<b>Сообщение:</b>',
-                    e($message),
+                    '━━━━━━━━━━━━━━━━━━',
                     '',
-                    '<b>Запрос:</b> ' . e($requestInfo),
-                    '<b>Файл:</b> ' . e(basename($exception->getFile())),
-                    '<b>Строка:</b> ' . $exception->getLine(),
-                    '<b>Время:</b> ' . now()->format('d.m.Y H:i:s'),
+                    '<b>Окружение</b> · <code>' . e($environment) . '</code>',
+                    '<b>Тип</b> · <code>' . e(class_basename($exception)) . '</code>',
+                    '',
+                    '<b>Текст исключения</b>',
+                    '<pre>' . e($errorDetails) . '</pre>',
+                    '',
+                    '━━━━━━━━━━━━━━━━━━',
+                    '',
+                    '<b>Запрос</b> · <code>' . e($requestInfo) . '</code>',
+                    '<b>Файл</b> · <code>' . e(basename($exception->getFile())) . '</code>',
+                    '<b>Строка</b> · <code>' . $exception->getLine() . '</code>',
+                    '',
+                    '<b>Время</b> · <code>' . now()->format('d.m.Y H:i:s') . '</code>',
                 ]);
 
                 app(TelegramApiService::class)->sendMessage(

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\Telegram\TelegramNotificationService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Настраивает ограничение частоты запросов.
+     * Настраивает сервисы приложения.
      */
     public function boot(): void
     {
@@ -76,7 +79,7 @@ class AppServiceProvider extends ServiceProvider
 
             $identifier = strtolower(trim(
                 (string) (
-                    $request->input('email')
+                $request->input('email')
                     ?: $request->input('toy_code', '')
                 )
             ));
@@ -93,9 +96,31 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('toy-lookup', function (Request $request) {
             return [
-                Limit::perMinute(30)->by('toy-lookup-minute:' . $request->ip()),
-                Limit::perHour(300)->by('toy-lookup-hour:' . $request->ip()),
+                Limit::perMinute(30)
+                    ->by('toy-lookup-minute:' . $request->ip()),
+
+                Limit::perHour(300)
+                    ->by('toy-lookup-hour:' . $request->ip()),
             ];
+        });
+
+        // Уведомление о задачах, окончательно завершившихся ошибкой.
+        Queue::failing(function (JobFailed $event): void {
+            $jobName = $event->job->resolveName();
+
+            $message = implode("\n", [
+                '🔴 <b>Ошибка фоновой задачи DropZeroStudio</b>',
+                '',
+                '<b>Задача:</b> ' . e($jobName),
+                '<b>Подключение:</b> ' . e($event->connectionName),
+                '<b>Очередь:</b> ' . e($event->job->getQueue()),
+                '<b>Ошибка:</b> ' . e($event->exception::class),
+                '<b>Время:</b> ' . now()->format('d.m.Y H:i:s'),
+                '',
+                'Подробности доступны в журнале Laravel.',
+            ]);
+
+            app(TelegramNotificationService::class)->send($message);
         });
     }
 }
