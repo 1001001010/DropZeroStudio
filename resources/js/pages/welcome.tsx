@@ -1,4 +1,3 @@
-
 import { Head, usePage } from '@inertiajs/react'
 
 import { Collection } from '@/components/welcome/collection'

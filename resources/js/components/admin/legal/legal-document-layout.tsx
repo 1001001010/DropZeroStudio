@@ -423,31 +423,6 @@ export function LegalDocumentLayout({
                         </div>
                     </div>
                 </main>
-
-                <footer className="border-t border-white/[0.07]">
-                    <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-                        <span className="text-[10px] font-bold tracking-[0.18em] text-white/45">
-                            DROPZERO<span className="text-[#AA141E]">STUDIO</span>
-                        </span>
-
-                        <div className="flex flex-wrap gap-x-6 gap-y-3 text-[10px] text-white/30">
-                            {navigation.slice(1).map((item) => (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    className={`transition-colors hover:text-white/70 ${item.href === route ? 'text-white/60' : ''
-                                        }`}
-                                >
-                                    {item.label}
-                                </Link>
-                            ))}
-                        </div>
-
-                        <span className="text-[10px] text-white/20">
-                            © {new Date().getFullYear()} DropZeroStudio
-                        </span>
-                    </div>
-                </footer>
             </div>
         </>
     )

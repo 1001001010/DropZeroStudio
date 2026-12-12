@@ -1,5 +1,6 @@
 import { LegalDocumentLayout } from '@/components/admin/legal/legal-document-layout'
 import MainLayout from '@/layouts/MainLayout'
+import { Footer } from '@/components/welcome/final-cta';
 
 type Props = {
     document: {
@@ -22,6 +23,7 @@ export default function Document({ document }: Props) {
                 version={document.version}
                 publishedAt={document.published_at}
             />
+            <Footer/>
         </MainLayout>
     )
 }
